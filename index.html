@@ -36,6 +36,8 @@ label{display:block;font-size:.85rem;color:var(--mute);margin-bottom:3px}
 input,select,textarea{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:9px 10px}
 :focus-visible{outline:3px solid var(--steel);outline-offset:2px}
 .save.done{background:var(--ok);color:#fff}
+.pbar{height:10px;background:var(--line);border-radius:6px;overflow:hidden;margin:8px 0}.pbar i{display:block;height:100%;background:var(--ok);width:0;transition:width .4s}
+.pst{margin:2px 0;font-size:.95rem}.pst.d{color:var(--ok);font-weight:700}.pst.c{font-weight:800}.pst.w{color:var(--mute)}
 .save{background:var(--ink);color:var(--bg);border:0;border-radius:6px;padding:11px 18px;font:inherit;font-weight:700;cursor:pointer;margin-top:12px}
 h2{font-size:1.05rem;font-weight:800;margin:22px 0 8px}
 h2 small{color:var(--mute);font-weight:400}
@@ -122,7 +124,8 @@ details summary{cursor:pointer;font-weight:800;margin:22px 0 8px}
 </div>
 
 <div id="v-orders" hidden>
-  <div class="acts" style="margin:0 0 12px"><button class="save" id="procBtn" type="button" style="margin:0">Process all with Claude</button><button class="btn" id="procSelBtn" type="button">Choose orders to process</button></div>
+  <div class="acts" style="margin:0 0 12px"><button class="save" id="procBtn" type="button" style="margin:0">Process all with Claude</button><button class="btn" id="prtBtn" type="button">Print labels</button></div>
+  <div id="prtBox"></div>
   <div id="procBox"></div>
   <div id="oList"></div>
 </div>
@@ -328,7 +331,7 @@ function oCard(o,n){
   var lf=leftTxt(o),late=!!(lf&&lf.bad);
   var h='<div class="task'+(late?" late":"")+(o.st===3?" done":"")+'" data-oid="'+o.id+'">'+(S.pick&&o.st===0?'<input class="chk" type="checkbox" data-pick="1" aria-label="Select this order"'+(S.pick[o.id]?" checked":"")+'>':"")+(o.sku&&S.img[o.sku]?'<img class="oimg" loading="lazy" alt="" src="'+esc(S.img[o.sku])+'">':"")+'<div class="body"><div class="t">'+(n?'<span class="num">'+n+'.</span> ':"")+esc(o.prod)+'</div>';
   h+='<div class="meta">'+esc(o.mkt)+" order "+esc(o.oid)+", ship by "+nice(o.by)+(o.price?", \u20b9"+esc(o.price):"")+(o.cod?", COD \u20b9"+esc(o.cod):"")+(o.sku?", SKU "+esc(o.sku):"")+'</div>';
-  h+=(Number(o.qty)>1?chip("QTY "+o.qty+" - pack "+o.qty+" pieces","qty multi"):chip("Qty 1","qty"))+chip(OST[o.st],"st")+(lf?chip(lf.t,lf.bad?"bad":""):"")+(o.ship?chip(o.ship):"")+(o.slot?chip("Pickup "+o.slot):"")+(o.fee?chip("Fee Rs "+o.fee):"");
+  h+=(Number(o.qty)>1?chip("QTY "+o.qty+" - pack "+o.qty+" pieces","qty multi"):chip("Qty 1","qty"))+chip(OST[o.st],"st")+(lf?chip(lf.t,lf.bad?"bad":""):"")+(o.ship?chip(o.ship):"")+(o.slot?chip("Pickup "+o.slot):"")+(o.fee?chip("Fee Rs "+o.fee):"")+(o.st>0&&hasDoc(o)?chip(o.prt?"Label printed":"Label saved"):"");
   if(o.st>0){
     var fld=function(k,lab,ph){return o[k]?'<div><label>'+lab+'</label><div class="t" style="font-size:1rem">'+esc(o[k])+'</div></div>':'<div><label>'+lab+'</label><input data-of="'+k+'" placeholder="'+ph+'"></div>';};
     h+='<div class="grid">'+fld("inv","Invoice number","Not captured yet")+fld("awb","Tracking number (AWB)","Not captured yet")+'</div>';
@@ -344,15 +347,18 @@ function oCard(o,n){
 }
 function pendingOrders(){return S.orders.filter(function(o){return bz(o)&&o.st===0;}).sort(function(a,b){return a.by<b.by?-1:1;});}
 var procList=[];
-function procPc(list){
-  procList=list||pendingOrders();
-  var n=procList.length,c=gcfg();
+function procAsk(list){
+  procList=list;
+  var n=list.length,c=gcfg();
   if(!c.url||!c.key){$("procBox").innerHTML='<section class="panel"><b>The email link is not set up on this phone.</b><p class="meta">Open the Returns tab, paste your link and key, then try again.</p><div class="acts"><button type="button" class="btn" data-p="close">Close</button></div></section>';return;}
-  $("procBox").innerHTML='<section class="panel"><p style="margin-top:0"><b>Is your computer on, with Claude open?</b></p><div class="acts"><button type="button" class="btn nx" data-p="send">Yes, send '+n+' order'+(n>1?"s":"")+'</button><button type="button" class="btn" data-p="no">No</button></div><p class="meta" id="procMsg"></p></section>';
+  $("procBox").innerHTML='<section class="panel"><p style="margin-top:0"><b>Claude open?</b> <span class="meta">('+n+' order'+(n>1?"s":"")+')</span></p><div class="acts"><button type="button" class="btn nx" data-p="send">Yes</button><button type="button" class="btn" data-p="no">No</button></div><p class="meta" id="procMsg"></p></section>';
+}
+function procManual(list){
+  $("procBox").innerHTML='<section class="panel"><p style="margin-top:0"><b>Do these manually.</b> Book each pickup in Seller Central, then print the label and invoice.</p>'+list.map(function(o,i){return '<div class="task"><div class="body"><div class="t"><span class="num">'+(i+1)+'.</span> '+esc(o.prod)+'</div><div class="meta">'+esc(o.oid)+', ship by '+nice(o.by)+'</div>'+(/^\d{3}-\d{7}-\d{7}$/.test(o.oid||"")?'<div class="acts"><a class="btn nx" target="_blank" rel="noopener" href="https://sellercentral.amazon.in/easyship/schedule?orderID='+encodeURIComponent(o.oid)+'">Schedule pickup on Amazon</a></div>':"")+'</div></div>';}).join("")+'<div class="acts"><button type="button" class="btn" data-p="close">Close</button></div></section>';
 }
 function pickBar(){
   var n=Object.keys(S.pick||{}).filter(function(k){return S.pick[k];}).length;
-  $("procBox").innerHTML='<section class="panel"><p style="margin-top:0"><b>Tick the orders you want Claude to process.</b> '+n+' selected.</p><div class="acts"><button type="button" class="btn nx" data-p="picksend"'+(n?"":" disabled")+'>Send selected</button><button type="button" class="btn" data-p="picksall">Select all</button><button type="button" class="btn" data-p="pickcancel">Cancel</button></div></section>';
+  $("procBox").innerHTML='<section class="panel"><p style="margin-top:0"><b>Tick the orders to process.</b> '+n+' selected.</p><div class="acts"><button type="button" class="btn nx" data-p="picksend"'+(n?"":" disabled")+'>Send selected</button><button type="button" class="btn" data-p="picksall">Select all</button><button type="button" class="btn" data-p="pickcancel">Cancel</button></div></section>';
 }
 var procTimer=null,procReq=null,procRes={};
 function procApi(act,body){
@@ -382,34 +388,42 @@ function mergeRes(res){
   if(ch){sv("vv-orders",S.orders);render();}
 }
 function procStop(){if(procTimer){clearInterval(procTimer);procTimer=null;}}
+function ago(ms){var m=Math.round((Date.now()-ms)/60000);return m<1?"just now":m+" min ago";}
 function procShow(){
   var r=procReq;if(!r||!$("procBox"))return;
-  var age=Math.round((Date.now()-r.ts)/60000),h='<section class="panel"><h2 style="margin-top:0">Claude is on it</h2>';
-  var say={waiting:"Sent. Waiting for Claude to pick it up.",working:"Claude is working on it now.",done:"All done.",cancelled:"Cancelled."}[r.status]||r.status;
-  h+='<p><b>'+say+'</b></p>';
-  if(r.status==="waiting"&&age>=3)h+='<p class="meta">Claude has not picked it up for '+age+' minutes. Is the Claude app open and watching? You can cancel and try again.</p>';
-  var cnt={wait:0,booked:0,ship:0,skip:0,fail:0},rows=[];
+  var tot=r.orders.length,cnt={booked:0,ship:0,skip:0,fail:0,wait:0},last=Math.max(r.ts||0,r.cts||0,r.sts||0),rows=[];
   r.orders.forEach(function(o){
     var x=procRes[o.oid];x=x&&x.ts>=r.ts?x:null;
     var so=S.orders.filter(function(z){return z.oid===o.oid;})[0]||{},prod=so.prod||o.prod||"",t="Waiting";
     if(!x)cnt.wait++;
-    else if(x.st==="booked"){cnt.booked++;t="Booked. Invoice "+(x.inv||"?")+", tracking "+(x.awb||"?")+(x.fee?", fee Rs "+x.fee:"")+(x.slot?", pickup "+x.slot:"");}
-    else if(x.st==="skipped"&&/already (shipped|picked|handed)/i.test(x.note||"")){cnt.ship++;t="Already shipped (marked done)";}
-    else{if(x.st==="skipped")cnt.skip++;else cnt.fail++;t=(x.st==="skipped"?"Skipped: ":"Failed: ")+(x.note||"");}
+    else{last=Math.max(last,x.ts||0);
+      if(x.st==="booked"){cnt.booked++;t="Booked. Invoice "+(x.inv||"?")+", tracking "+(x.awb||"?")+(x.fee?", fee Rs "+x.fee:"")+(x.slot?", pickup "+x.slot:"");}
+      else if(x.st==="skipped"&&/already (shipped|picked|handed)/i.test(x.note||"")){cnt.ship++;t="Already shipped (marked done)";}
+      else{if(x.st==="skipped")cnt.skip++;else cnt.fail++;t=(x.st==="skipped"?"Skipped: ":"Failed: ")+(x.note||"");}}
     rows.push({o:o,prod:prod,t:t,w:!x,sh:x&&x.st==="skipped"&&/already (shipped|picked|handed)/i.test(x.note||"")});
   });
-  h+='<p class="meta">'+r.orders.length+' orders: '+cnt.booked+' booked, '+cnt.ship+' already shipped, '+cnt.skip+' skipped, '+cnt.fail+' failed, '+cnt.wait+' waiting.</p>';
-  var show=r.orders.length<=10?rows:rows.filter(function(x){return !x.w&&!x.sh;});
+  var fin=tot-cnt.wait,pct=tot?Math.round(fin*100/tot):0,age=Math.round((Date.now()-r.ts)/60000);
+  var live=r.status==="waiting"||r.status==="working";
+  var st1="d",st2=r.status==="waiting"?"c":"d",st3=r.status==="working"?"c":(r.status==="waiting"?"w":"d"),st4=r.status==="done"?"d":"w";
+  var h='<section class="panel"><h2 style="margin-top:0">'+(r.status==="done"?"All done":r.status==="cancelled"?"Cancelled":"Processing "+tot+" order"+(tot>1?"s":""))+'</h2>';
+  h+='<div class="pst '+st1+'">'+(st1==="d"?"\u2713 ":"\u25cb ")+'Sent</div>';
+  h+='<div class="pst '+st2+'">'+(st2==="d"?"\u2713 ":st2==="c"?"\u25cf ":"\u25cb ")+(r.status==="waiting"?"Waiting for Claude to pick it up":"Claude picked it up")+'</div>';
+  h+='<div class="pst '+st3+'">'+(st3==="d"?"\u2713 ":st3==="c"?"\u25cf ":"\u25cb ")+(r.status==="working"?esc(r.stage||"Booking orders")+" ("+fin+" of "+tot+" done)":"Booking orders")+'</div>';
+  h+='<div class="pst '+st4+'">'+(st4==="d"?"\u2713 ":"\u25cb ")+'Done</div>';
+  h+='<div class="pbar"><i style="width:'+pct+'%"></i></div>';
+  h+='<p class="meta" style="margin:0">'+fin+' of '+tot+' finished: '+cnt.booked+' booked, '+cnt.ship+' already shipped, '+cnt.skip+' skipped, '+cnt.fail+' failed.'+(live?' Last update '+ago(last)+'.':'')+'</p>';
+  if(r.status==="waiting"&&age>=2)h+='<p class="bad"><b>Claude has not picked this up for '+age+' minutes. Is your computer on and Claude open?</b></p>';
+  var show=rows.length<=10?rows:rows.filter(function(x){return !x.w&&!x.sh;});
   h+=show.map(function(x){return '<div class="task"><div class="body"><div class="t">'+esc(x.prod)+'</div><div class="meta">'+esc(x.o.oid)+'</div><div class="meta"><b>'+esc(x.t)+'</b></div></div></div>';}).join("");
   h+='<div class="acts">';
-  if(r.status==="waiting"||r.status==="working")h+='<button type="button" class="btn" data-p="cancelreq">Cancel request</button>';
+  if(live)h+='<button type="button" class="btn" data-p="cancelreq">Cancel request</button>';
   h+='<button type="button" class="btn" data-p="close">Close</button></div></section>';
   $("procBox").innerHTML=h;
 }
 function procPoll(){
   procApi("status").then(function(j){
     if(!j||!j.ok||!j.req)return;
-    procReq=j.req;procRes=j.res||{};mergeRes(procRes);procShow();
+    procReq=j.req;procRes=j.res||{};if(j.docs)setDocs(j.docs);mergeRes(procRes);procShow();
     if(j.req.status==="done"||j.req.status==="cancelled")procStop();
   }).catch(function(){});
 }
@@ -419,21 +433,110 @@ function procSend(){
   $("procMsg").textContent="Sending...";
   procApi("request",{orders:os,feeLimit:fee}).then(function(j){
     if(!j||!j.ok){$("procMsg").textContent="Could not send: "+((j&&j.error)||"unknown error");return;}
-    procReq=j.req;procRes=j.res||{};procShow();procStop();procTimer=setInterval(procPoll,10000);
+    procReq=j.req;procRes=j.res||{};procShow();procStop();procTimer=setInterval(procPoll,10000);setTimeout(procPoll,3000);
   }).catch(function(){$("procMsg").textContent="Could not reach the email link. Check your internet.";});
 }
 function procNone(){$("procBox").innerHTML='<section class="panel"><b>Nothing to schedule right now.</b><p class="meta">Every order shown has a pickup scheduled or has been handed over.</p><div class="acts"><button type="button" class="btn" data-p="close">Close</button></div></section>';}
-$("procBtn").addEventListener("click",function(){S.pick=null;renderOrders();if(!pendingOrders().length)procNone();else procPc();});
-$("procSelBtn").addEventListener("click",function(){S.pick=null;if(!pendingOrders().length){renderOrders();procNone();return;}S.pick={};renderOrders();pickBar();});
+$("procBtn").addEventListener("click",function(){
+  if(!pendingOrders().length){S.pick=null;renderOrders();procNone();return;}
+  S.pick={};renderOrders();pickBar();
+});
 $("procBox").addEventListener("click",function(e){
   var a=e.target.dataset.p;if(!a)return;
   if(a==="close"){procStop();S.pick=null;renderOrders();$("procBox").innerHTML="";}
   else if(a==="send"){S.pick=null;renderOrders();procSend();}
-  else if(a==="no"){$("procBox").innerHTML='<section class="panel"><p style="margin-top:0">Open Claude on your computer and say <b>watch for app requests</b>. Then press the button again.</p><div class="acts"><button type="button" class="btn" data-p="close">Close</button></div></section>';}
+  else if(a==="no"){procManual(procList);}
   else if(a==="picksall"){pendingOrders().forEach(function(o){S.pick[o.id]=true;});renderOrders();pickBar();}
   else if(a==="pickcancel"){S.pick=null;renderOrders();$("procBox").innerHTML="";}
-  else if(a==="picksend"){var l=pendingOrders().filter(function(o){return S.pick&&S.pick[o.id];});if(l.length)procPc(l);}
+  else if(a==="picksend"){var l=pendingOrders().filter(function(o){return S.pick&&S.pick[o.id];});if(l.length){procAsk(l);}}
   else if(a==="cancelreq"){procApi("cancel").then(function(j){if(j&&j.req){procReq=j.req;procShow();}procStop();}).catch(function(){});}
+});
+S.docs=(function(){try{return JSON.parse(localStorage.getItem("vv-docs"))||[];}catch(e){return [];}})();
+function setDocs(d){S.docs=d||[];try{localStorage.setItem("vv-docs",JSON.stringify(S.docs));}catch(e){}}
+function hasDoc(o){return S.docs.indexOf(o.oid)>-1;}
+var prtSel={},prtUrls=[];
+function printable(){return S.orders.filter(function(o){return bz(o)&&o.st>=1&&hasDoc(o);}).sort(function(a,b){return a.by<b.by?-1:1;});}
+function prtPanel(msg,links){
+  var l=printable(),n=Object.keys(prtSel).filter(function(k){return prtSel[k];}).length;
+  var h='<section class="panel"><h2 style="margin-top:0">Print labels</h2>';
+  if(!l.length)h+='<p class="meta">No saved labels yet. After Claude books an order, its label and invoice are saved here.</p>';
+  else{
+    h+='<p class="meta">Tick the orders to print. '+n+' selected.</p>'+l.map(function(o){return '<label class="ck"><input type="checkbox" data-ps="'+esc(o.id)+'"'+(prtSel[o.id]?" checked":"")+'> '+esc(o.prod)+' <span class="meta">'+esc(o.oid)+(o.inv?", "+esc(o.inv):"")+(o.prt?", printed before":"")+'</span></label>';}).join("");
+    h+='<div class="acts"><button type="button" class="btn nx" data-pr="rec"'+(n?"":" disabled")+'>Record file (A4)</button><button type="button" class="btn nx" data-pr="stk"'+(n?"":" disabled")+'>Sticker sheet (4 per page)</button><button type="button" class="btn" data-pr="all">Select all</button><button type="button" class="btn" data-pr="new">Not printed yet</button></div>';
+  }
+  if(msg)h+='<p class="meta" id="prtMsg">'+msg+'</p>';
+  if(links)h+='<div class="acts">'+links+'</div>';
+  h+='<div class="acts"><button type="button" class="btn" data-pr="close">Close</button></div></section>';
+  $("prtBox").innerHTML=h;
+}
+$("prtBtn").addEventListener("click",function(){
+  prtSel={};printable().forEach(function(o){if(!o.prt)prtSel[o.id]=true;});prtPanel("");
+});
+function b64u8(b){var s=atob(b),u=new Uint8Array(s.length);for(var i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u;}
+function loadPdfLib(){
+  if(window.PDFLib)return Promise.resolve();
+  return new Promise(function(ok,no){var sc=document.createElement("script");sc.src="pdf-lib.min.js";sc.onload=ok;sc.onerror=function(){no(new Error("Could not load the PDF tool. Check your internet."));};document.head.appendChild(sc);});
+}
+function prtBuild(list,mode){
+  var c=gcfg(),srcs=[],P;
+  return loadPdfLib().then(function(){
+    P=window.PDFLib;
+    var chain=Promise.resolve();
+    list.forEach(function(o,i){
+      chain=chain.then(function(){
+        prtPanel("Getting label "+(i+1)+" of "+list.length+"...");
+        return procApi("getdoc&oid="+encodeURIComponent(o.oid)).then(function(j){
+          if(!j||!j.ok)throw new Error("Order "+o.oid+": "+((j&&j.error)||"no file"));
+          return P.PDFDocument.load(b64u8(j.b64));
+        }).then(function(d){srcs.push(d);});
+      });
+    });
+    return chain;
+  }).then(function(){
+    return P.PDFDocument.create().then(function(out){
+      var chain=Promise.resolve(),k;
+      if(mode==="rec"){
+        var sc=595/842;
+        srcs.forEach(function(src){
+          chain=chain.then(function(){return out.embedPdf(src,[0,1]);}).then(function(e){
+            var pg=out.addPage([842,595]),w=595*sc,h=842*sc;
+            pg.drawPage(e[0],{x:(421-w)/2,y:0,width:w,height:h});
+            pg.drawPage(e[1],{x:421+(421-w)/2,y:0,width:w,height:h});
+            pg.drawLine({start:{x:421,y:10},end:{x:421,y:585},thickness:0.5,color:P.rgb(0.6,0.6,0.6),dashArray:[4,3]});
+          });
+        });
+      }else{
+        var pg=null;
+        srcs.forEach(function(src,i){
+          chain=chain.then(function(){return out.embedPdf(src,[0,1]);}).then(function(e){
+            if(i%2===0)pg=out.addPage([595,842]);
+            var y=i%2===0?421:0;
+            pg.drawPage(e[0],{x:0,y:y,width:297.5,height:421});
+            pg.drawPage(e[1],{x:297.5,y:y,width:297.5,height:421});
+          });
+        });
+      }
+      return chain.then(function(){return out.save();});
+    });
+  });
+}
+$("prtBox").addEventListener("change",function(e){
+  var id=e.target.dataset.ps;if(!id)return;prtSel[id]=e.target.checked;
+  var y=window.scrollY;prtPanel("");window.scrollTo(0,y);
+});
+$("prtBox").addEventListener("click",function(e){
+  var a=e.target.dataset.pr;if(!a)return;
+  if(a==="close"){prtUrls.forEach(function(u){URL.revokeObjectURL(u);});prtUrls=[];$("prtBox").innerHTML="";return;}
+  if(a==="all"){printable().forEach(function(o){prtSel[o.id]=true;});prtPanel("");return;}
+  if(a==="new"){prtSel={};printable().forEach(function(o){if(!o.prt)prtSel[o.id]=true;});prtPanel("");return;}
+  var list=printable().filter(function(o){return prtSel[o.id];});if(!list.length)return;
+  var mode=a==="rec"?"rec":"stk",nm=(mode==="rec"?"Record-":"Stickers-")+today()+".pdf";
+  prtPanel("Preparing "+list.length+" label"+(list.length>1?"s":"")+"...");
+  prtBuild(list,mode).then(function(bytes){
+    var u=URL.createObjectURL(new Blob([bytes],{type:"application/pdf"}));prtUrls.push(u);
+    list.forEach(function(o){o.prt=true;});sv("vv-orders",S.orders);renderOrders();
+    prtPanel("Ready. Tap to open or save the file.",'<a class="btn nx" href="'+u+'" download="'+nm+'" target="_blank">'+(mode==="rec"?"Open record file":"Open sticker sheet")+'</a>');
+  }).catch(function(err){prtPanel('<span class="bad">'+esc(err.message||String(err))+'</span>');});
 });
 function renderOrders(){
   var l=S.orders.filter(bz),td=today(),tm=tomorrow();
@@ -537,6 +640,10 @@ function parseReturns(t){
   return {n:added,found:hits.length,codes:codes,ids:hits.map(function(h){return h.id;})};
 }
 
+var CUT="2026-12-13";
+function isChk(r){return !!(r.res||r.chk);}
+function applyCutoff(r){if(r.d&&r.d<=CUT&&!r.cutDone){r.cutDone=true;r.recv=true;r.chk=true;}}
+S.returns.forEach(applyCutoff);
 function rCard(r,n){
   var d=r.claimBy?Math.round((new Date(r.claimBy)-new Date(today()))/864e5):null;
   var bad=r.res==="damaged"||r.res==="wrong";
@@ -555,7 +662,7 @@ function rCard(r,n){
   h+='<div><label>Firm</label><select data-f="biz">'+opt(BOPT,r.biz)+'</select></div><div><label>Reason</label><select data-f="reason">'+opt(ROPT.concat(ROPT.some(function(o){return o[0]===r.reason;})||!r.reason?[]:[[r.reason,r.reason]]),r.reason)+'</select></div>';
   h+='<div><label>Invoice number</label><input data-f="inv" value="'+esc(r.inv)+'"></div><div><label>Condition after opening</label><select data-f="res">'+opt(COPT,r.res||"")+'</select></div>';
   if(bad)h+='<div class="full"><label>Last date to file claim</label><input type="date" data-f="claimBy" value="'+esc(r.claimBy)+'"></div>';
-  h+='</div><label class="ck"><input type="checkbox" data-f="recv"'+(r.recv?" checked":"")+'> Parcel received and matched with SMS</label>';
+  h+='</div><label class="ck"><input type="checkbox" data-f="recv"'+(r.recv?" checked":"")+'> Parcel received and matched with SMS</label><label class="ck"><input type="checkbox" data-f="chk"'+(isChk(r)?" checked":"")+'> Parcel checked after opening</label>';
   if(bad)h+='<label class="ck"><input type="checkbox" data-f="ev"'+(r.ev?" checked":"")+'> Photos and video saved</label>';
   h+='<label class="ck"><input type="checkbox" data-f="invCx"'+(r.invCx?" checked":"")+'> Invoice cancelled in billing software</label><div class="acts">';
   if(r.st<3)h+='<button class="btn nx" data-x="close">Close this return</button>';
@@ -584,8 +691,14 @@ function renderReturns(){
   var op=l.filter(function(r){return r.st<3;});
   var pend=op.filter(function(r){return r.recv&&!r.invCx;}).length;
   $("gst").innerHTML=pend?'<div class="'+(gstSoon()?"warn":"panel")+'">'+pend+" received return(s) still need the invoice cancelled in your billing software before the monthly GST return.</div>":"";
-  var td=today();
-  var h=op.length?dateGroups(op,function(r){return r.d;},rCard,"r",true,function(k){return k===td?"Today":"";},function(k){return k===td||k==="Earlier";}):'<div class="empty">No open returns. They appear here by themselves from your email.</div>';
+  var td=today(),h="";
+  var tr=op.filter(function(r){return !r.recv;}),ru=op.filter(function(r){return r.recv&&!isChk(r);}),rc=op.filter(function(r){return r.recv&&isChk(r);});
+  var gd=function(arr,pre){return dateGroups(arr,function(r){return r.d;},rCard,pre,true,function(k){return k===td?"Today":"";},function(k){return k===td||k==="Earlier";});};
+  var sec=function(title,arr,pre,open){return arr.length?'<details class="dg" data-g="'+pre+'"'+(((pre in S.gopen)?S.gopen[pre]:open)?" open":"")+'><summary>'+title+' <small>('+arr.length+')</small></summary>'+gd(arr,pre+"-")+'</details>':"";};
+  h+=sec("Return initiated, not received yet",tr,"rg-wait",true);
+  h+=sec("Return received, unchecked",ru,"rg-unchk",true);
+  h+=sec("Return received, checked",rc,"rg-chk",false);
+  if(!op.length)h='<div class="empty">No open returns. They appear here by themselves from your email.</div>';
   var dn=l.filter(function(r){return r.st===3;}).slice(-10);
   if(dn.length)h+='<details><summary>Closed ('+dn.length+')</summary>'+dn.map(function(r){return rCard(r);}).join("")+'</details>';
   $("rList").innerHTML=h;
@@ -711,13 +824,16 @@ function fetchReturns(){
       addedO++;
     });
     if(addedO)sv("vv-orders",S.orders);
+    if(j.docs)setDocs(j.docs);
     mergeRes(j.res);
+    if(j.req&&(j.req.status==="waiting"||j.req.status==="working")&&!procTimer&&!S.pick){procReq=j.req;procRes=j.res||{};procShow();procTimer=setInterval(procPoll,10000);}
     (j.otps||[]).forEach(function(o){
       if(o.date!==td)return;
       var b2=o.biz==="vb"?"vb":"janta",p2=S.pks[b2];
       if((p2.skipOtps||[]).indexOf(o.otp)>-1)return;
       addOtp(p2,o.otp,o.ts||0,o.valid||"");
     });
+    S.returns.forEach(applyCutoff);
     sv("vv-returns",S.returns);savePk();
     gmSay((added?added+" new return(s) added. ":"No new returns. ")+(addedO?addedO+" new order(s) added.":""));
     pkFill();render();
