@@ -1,0 +1,736 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#f2b705">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="icon" href="icons/icon-192.png">
+<title>Vipul’s Daily Desk</title>
+<style>
+:root{--bg:#eef0f2;--surface:#fff;--ink:#1b2630;--mute:#5d6b78;--line:#d5dae0;--accent:#f2b705;--accent-ink:#1b2630;--steel:#2f5d7c;--danger:#b3261e;--ok:#2e7d4f;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#141a20;--surface:#1e2730;--ink:#e8edf1;--mute:#98a6b3;--line:#33404c;--steel:#7fb2d4;--danger:#ff8a80;--ok:#6fcf97;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#141a20;--surface:#1e2730;--ink:#e8edf1;--mute:#98a6b3;--line:#33404c;--steel:#7fb2d4;--danger:#ff8a80;--ok:#6fcf97;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Archivo",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:16px;line-height:1.45}
+main{max-width:720px;margin:0 auto;padding:14px 16px 48px}
+h1{font-size:1.9rem;font-weight:800;margin:0;letter-spacing:-.02em}
+.date{color:var(--mute);margin:0 0 14px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.tab{border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:8px 14px;border-radius:6px;font:inherit;font-weight:600;cursor:pointer}
+.tab[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.stats{display:flex;gap:10px;margin-bottom:16px}
+.stat{flex:1;background:var(--surface);border:1px solid var(--line);border-left:6px solid var(--line);border-radius:6px;padding:10px 12px}
+.stat b{display:block;font-size:1.6rem;font-weight:800;line-height:1.1}
+.stat span{color:var(--mute);font-size:.85rem}
+.stat.od{border-left-color:var(--danger)}.stat.td{border-left-color:var(--accent)}.stat.up{border-left-color:var(--steel)}
+.add{width:100%;background:var(--accent);color:var(--accent-ink);border:0;border-radius:6px;padding:13px;font:inherit;font-weight:800;font-size:1.05rem;cursor:pointer;margin-bottom:16px}
+form{display:none;background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:14px;margin-bottom:20px}
+form.open{display:block}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.full{grid-column:1/-1}
+label{display:block;font-size:.85rem;color:var(--mute);margin-bottom:3px}
+input,select,textarea{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:9px 10px}
+:focus-visible{outline:3px solid var(--steel);outline-offset:2px}
+.save{background:var(--ink);color:var(--bg);border:0;border-radius:6px;padding:11px 18px;font:inherit;font-weight:700;cursor:pointer;margin-top:12px}
+h2{font-size:1.05rem;font-weight:800;margin:22px 0 8px}
+h2 small{color:var(--mute);font-weight:400}
+.task{display:flex;gap:12px;align-items:flex-start;background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:12px;margin-bottom:8px}
+.task.late{border-left:6px solid var(--danger)}
+.oimg{width:72px;height:72px;flex:none;object-fit:contain;background:#fff;border:1px solid var(--line);border-radius:6px}
+.chk{width:26px;height:26px;margin-top:2px;flex:none;accent-color:var(--ok);cursor:pointer}
+.body{flex:1;min-width:0}
+.t{font-weight:600}
+.done .t{text-decoration:line-through;color:var(--mute)}
+.meta{color:var(--mute);font-size:.88rem;margin-top:2px}
+.tag{display:inline-block;font-size:.78rem;font-weight:600;border:1px solid var(--line);border-radius:4px;padding:1px 7px;margin:6px 6px 0 0;color:var(--steel)}
+.acts{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+.btn{font:inherit;font-size:.88rem;font-weight:600;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:6px;padding:6px 11px;cursor:pointer;text-decoration:none}
+.btn.wa{background:#1f9d55;border-color:#1f9d55;color:#fff}
+.btn.del{color:var(--danger)}
+.empty{color:var(--mute);border:1px dashed var(--line);border-radius:6px;padding:20px;text-align:center}
+details summary{cursor:pointer;font-weight:800;margin:22px 0 8px}
+.note{color:var(--mute);font-size:.82rem;margin-top:28px}
+.panel{background:var(--surface);border:1px solid var(--line);border-left:6px solid var(--accent);border-radius:6px;padding:14px;margin-bottom:16px}
+.otpbox{background:var(--ink);color:var(--bg);border-radius:6px;padding:12px 14px;margin:12px 0}
+.otpbox span{display:block;font-size:.85rem;opacity:.85}
+.otpbox b{display:block;font-size:2.2rem;letter-spacing:.18em;font-weight:800;line-height:1.2}
+.otpbox small{display:block;font-size:.82rem;opacity:.85}
+.warn{border:1px solid var(--danger);border-left-width:6px;color:var(--danger);border-radius:6px;padding:10px 12px;margin-bottom:16px;font-weight:600}
+.ok{color:var(--ok)}.bad{color:var(--danger)}
+.ck{display:flex;gap:8px;align-items:center;color:var(--ink);font-size:.92rem;margin:8px 0 0}
+.ck input{width:20px;height:20px;accent-color:var(--ok)}
+.task .grid{margin-top:8px}
+.views{display:flex;gap:6px;margin-bottom:16px;padding-bottom:12px;border-bottom:2px solid var(--line)}
+.vtab{flex:1;border:0;background:transparent;color:var(--mute);padding:9px 6px;border-radius:6px;font:inherit;font-weight:800;cursor:pointer}
+.vtab[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
+.tag.bad{color:var(--danger);border-color:var(--danger)}
+.tag.st{color:var(--ink);background:var(--bg)}
+.tag.qty{color:var(--ink);background:#fff}
+.tag.qty.multi{background:var(--danger);border-color:var(--danger);color:#fff;font-size:.95rem}
+.btn.nx{background:var(--steel);border-color:var(--steel);color:var(--bg)}
+@media (max-width:480px){.grid{grid-template-columns:1fr}}
+.steps{display:flex;align-items:flex-start;margin:10px 0 8px}.stp{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:52px;font-size:11px;color:var(--mute)}.stp i{width:20px;height:20px;border-radius:50%;box-sizing:border-box;border:2px solid var(--line);display:flex;align-items:center;justify-content:center;font-style:normal;font-size:12px;line-height:1;color:#fff}.stp.d i{background:var(--ok);border-color:var(--ok)}.stp.c i{border-color:var(--steel)}.stp.c{color:var(--ink);font-weight:600}.stl{flex:1;height:2px;background:var(--line);margin-top:9px}.stl.d{background:var(--ok)}
+.ab{padding:9px 11px;border-radius:8px;margin:0 0 8px;white-space:pre-wrap;line-height:1.45}.ab.u{background:var(--accent);color:var(--accent-ink);margin-left:24px}.ab.a{background:var(--bg);border:1px solid var(--line);margin-right:24px}
+.dg{margin:0 0 10px}.dg>summary{font-weight:800;font-size:1.02rem;padding:10px 4px;cursor:pointer}.dg>summary small{color:var(--mute);font-weight:600}.num{display:inline-block;min-width:1.6em;color:var(--mute);font-weight:800}
+</style>
+</head>
+<body>
+<main>
+<p class="date" id="date"></p>
+
+<div class="tabs" id="tabs" role="group" aria-label="Business">
+  <button class="tab" data-b="janta" aria-pressed="true">Janta Machinery Store</button>
+  <button class="tab" data-b="vb" aria-pressed="false">VB Enterprises</button>
+</div>
+
+<nav class="views" id="views" aria-label="Section">
+  <button class="vtab" data-v="tasks" aria-pressed="true">Tasks</button>
+  <button class="vtab" data-v="orders" aria-pressed="false">Online orders</button>
+  <button class="vtab" data-v="returns" aria-pressed="false">Returns</button>
+  <button class="vtab" data-v="ask" aria-pressed="false">Ask</button>
+</nav>
+<div id="v-tasks">
+<div class="stats">
+  <div class="stat od"><b id="nOd">0</b><span>Overdue</span></div>
+  <div class="stat td"><b id="nTd">0</b><span>Today</span></div>
+  <div class="stat up"><b id="nUp">0</b><span>Upcoming</span></div>
+</div>
+
+<button class="add" id="addBtn">Add a task</button>
+
+<form id="form" autocomplete="off">
+  <div class="grid">
+    <div class="full"><label for="f-title">What needs to be done?</label><input id="f-title" required placeholder="e.g. Collect payment from Sharma Traders"></div>
+    <div><label for="f-biz">Business</label><select id="f-biz"><option value="janta">Janta Machinery Store</option><option value="vb">VB Enterprises</option></select></div>
+    <div><label for="f-type">Type</label><select id="f-type"><option value="payment">Payment follow-up</option><option value="order">Order / supplier</option><option value="stock">Stock</option><option value="tally">Tally / GST</option><option value="other">Other</option></select></div>
+    <div><label for="f-due">Due date</label><input id="f-due" type="date" required></div>
+    <div><label for="f-rep">Repeat</label><select id="f-rep"><option value="none">Does not repeat</option><option value="daily">Every day</option><option value="weekly">Every week</option><option value="monthly">Every month</option></select></div>
+    <div><label for="f-party">Party name (optional)</label><input id="f-party" placeholder="Customer or supplier"></div>
+    <div><label for="f-phone">WhatsApp number (optional)</label><input id="f-phone" inputmode="tel" placeholder="10-digit mobile"></div>
+    <div><label for="f-amt">Amount in ₹ (optional)</label><input id="f-amt" inputmode="numeric" placeholder="0"></div>
+    <div><label for="f-note">Note (optional)</label><input id="f-note"></div>
+  </div>
+  <button class="save" type="submit">Save task</button>
+</form>
+
+<div id="lists"></div>
+</div>
+
+<div id="v-orders" hidden>
+  <button class="add" id="oAdd">Add an online order</button>
+  <form id="oForm" autocomplete="off">
+    <div class="grid">
+      <div><label for="o-mkt">Marketplace</label><select id="o-mkt"><option>Amazon</option><option>Flipkart</option></select></div>
+      <div><label for="o-biz">Firm</label><select id="o-biz"><option value="janta">Janta Machinery Store</option><option value="vb">VB Enterprises</option></select></div>
+      <div><label for="o-id">Order ID</label><input id="o-id" required></div>
+      <div><label for="o-by">Ship by</label><input id="o-by" type="date" required></div>
+      <div class="full"><label for="o-prod">Product</label><input id="o-prod" required></div>
+      <div class="full"><label for="o-awb">Courier or tracking number (optional)</label><input id="o-awb"></div>
+    </div>
+    <button class="save" type="submit">Save order</button>
+  </form>
+  <div class="acts" style="margin:0 0 12px"><button class="save" id="procBtn" type="button" style="margin:0">Process all with Claude</button><button class="btn" id="procManBtn" type="button">Do manually</button></div>
+  <div id="procBox"></div>
+  <div id="oList"></div>
+</div>
+
+<div id="v-ask" hidden>
+  <section class="panel">
+    <h2 style="margin-top:0">Ask about your orders and returns</h2>
+    <div id="askLog"></div>
+    <div class="acts" id="askQuick"><button type="button" class="btn" data-q="What needs my action today?">What needs action today?</button><button type="button" class="btn" data-q="Which received returns still need the invoice cancelled?">Invoices to cancel</button><button type="button" class="btn" data-q="Which damaged or wrong returns still need a claim, and by when?">Claims due</button></div>
+    <textarea id="askIn" rows="2" placeholder="Ask anything, for example: how many returns are open for VB Enterprises?"></textarea>
+    <button class="save" id="askGo" type="button">Ask</button>
+    <p class="meta">Your questions and a summary of your returns, orders and tasks go to Google Gemini through your own private script. The answer can be wrong, so check important things on the card itself.</p>
+  </section>
+</div>
+<div id="v-returns" hidden>
+  <section class="panel">
+    <h2 style="margin-top:0">Returns from email</h2>
+    <button class="save" id="gmFetch" type="button" style="margin-top:0">Fetch new returns</button>
+    <p class="meta" id="gmMsg"></p>
+    <details>
+      <summary style="margin:10px 0 6px;font-size:.92rem">Email link setup</summary>
+      <label for="gm-url">Link from the Google script</label>
+      <input id="gm-url" placeholder="https://script.google.com/macros/s/.../exec" autocomplete="off">
+      <label for="gm-key" style="margin-top:8px">Secret key</label>
+      <input id="gm-key" autocomplete="off">
+      <button class="save" id="gmSave" type="button">Save link</button>
+    </details>
+  </section>
+  <section class="panel">
+    <h2 style="margin-top:0">Pickup day</h2>
+    <label for="p-text">Paste the SMS and email text here</label>
+    <textarea id="p-text" rows="5" placeholder="Paste the pickup SMS and the return email"></textarea>
+    <button class="save" id="pRead" type="button">Read text and add returns</button>
+    <div class="grid" style="margin-top:12px">
+      <div><label for="p-exp">Parcels expected (from SMS)</label><input id="p-exp" type="number" min="0" inputmode="numeric"></div>
+      <div><label for="p-got">Parcels handed to me</label><input id="p-got" type="number" min="0" inputmode="numeric"></div>
+      <div class="full"><label for="p-codes">Last 4 digits of each shipment, separated by commas</label><input id="p-codes" placeholder="1234, 5678"></div>
+    </div>
+    <div id="pOut"></div>
+  </section>
+  <div id="gst"></div>
+  <button class="add" id="rAdd">Add a return</button>
+  <form id="rForm" autocomplete="off">
+    <div class="grid">
+      <div><label for="r-mkt">Marketplace</label><select id="r-mkt"><option>Amazon</option><option>Flipkart</option></select></div>
+      <div><label for="r-biz">Firm</label><select id="r-biz"><option value="janta">Janta Machinery Store</option><option value="vb">VB Enterprises</option></select></div>
+      <div><label for="r-id">Order or return ID</label><input id="r-id" required></div>
+      <div><label for="r-reason">Reason</label><select id="r-reason"><option>Customer changed mind</option><option>Damaged</option><option>Wrong item</option><option>Not as described</option><option>Other</option></select></div>
+      <div class="full"><label for="r-prod">Product</label><input id="r-prod" required></div>
+      <div class="full"><label for="r-claim">Last date to file a claim (optional)</label><input id="r-claim" type="date"></div>
+    </div>
+    <button class="save" type="submit">Save return</button>
+  </form>
+  <div id="rList"></div>
+</div>
+
+<p class="note">Tasks are saved on this device and browser only. Open the app on the same phone each day, and it will remember everything.</p>
+</main>
+
+<script>
+var BIZ={janta:"Janta Machinery Store",vb:"VB Enterprises"};
+var TYPES={payment:"Payment follow-up",order:"Order / supplier",stock:"Stock",tally:"Tally / GST",other:"Other"};
+var REP={daily:"Every day",weekly:"Every week",monthly:"Every month"};
+var S={tasks:[],biz:"janta"};
+try{var sb=localStorage.getItem("vv-biz");if(sb==="janta"||sb==="vb")S.biz=sb;}catch(e){}
+
+function load(){try{var r=localStorage.getItem("vv-desk");if(r){S.tasks=JSON.parse(r)||[];}}catch(e){}}
+function save(){try{localStorage.setItem("vv-desk",JSON.stringify(S.tasks));}catch(e){}}
+function pad(n){return n<10?"0"+n:""+n;}
+function fmt(d){return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());}
+function today(){return fmt(new Date());}
+function addRep(s,rep){var p=s.split("-").map(Number);var d=new Date(p[0],p[1]-1,p[2]);
+  if(rep==="daily")d.setDate(d.getDate()+1);else if(rep==="weekly")d.setDate(d.getDate()+7);else d.setMonth(d.getMonth()+1);
+  return fmt(d);}
+function nice(s){var p=s.split("-").map(Number);return new Date(p[0],p[1]-1,p[2]).toLocaleDateString("en-IN",{day:"numeric",month:"short"});}
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
+
+function waLink(t){
+  var d=(t.phone||"").replace(/\D/g,"");if(d.length<10)return "";
+  if(d.length===10)d="91"+d;
+  var m="Namaste "+(t.party||"")+" ji, this is a gentle reminder from "+BIZ[t.biz]+(t.amount?" regarding the pending payment of ₹"+t.amount:" regarding our pending work")+". Kindly arrange it at the earliest. Thank you.";
+  return "https://wa.me/"+d+"?text="+encodeURIComponent(m);
+}
+
+function card(t,late){
+  var wa=(t.type==="payment")?waLink(t):"";
+  var h='<div class="task'+(late?" late":"")+(t.done?" done":"")+'" data-id="'+t.id+'">';
+  h+='<input class="chk" type="checkbox" aria-label="Mark done"'+(t.done?" checked":"")+'>';
+  h+='<div class="body"><div class="t">'+esc(t.title)+'</div>';
+  var bits=[];
+  if(t.party)bits.push(esc(t.party));
+  if(t.amount)bits.push("₹"+esc(t.amount));
+  bits.push("Due "+nice(t.due));
+  h+='<div class="meta">'+bits.join(", ")+'</div>';
+  if(t.note)h+='<div class="meta">'+esc(t.note)+'</div>';
+  h+='<span class="tag">'+esc(BIZ[t.biz])+'</span><span class="tag">'+esc(TYPES[t.type])+'</span>';
+  if(t.repeat&&t.repeat!=="none")h+='<span class="tag">'+REP[t.repeat]+'</span>';
+  h+='<div class="acts">';
+  if(wa)h+='<a class="btn wa" href="'+wa+'" target="_blank" rel="noopener">Send WhatsApp reminder</a>';
+  h+='<button class="btn del" data-del="1">Delete</button></div></div></div>';
+  return h;
+}
+
+function section(title,arr,late,empty){
+  var h='<h2>'+title+' <small>('+arr.length+')</small></h2>';
+  if(!arr.length)return empty?h+'<div class="empty">'+empty+'</div>':"";
+  return h+arr.map(function(t){return card(t,late);}).join("");
+}
+
+function render(){renderTasks();renderOrders();renderReturns();}
+function renderTasks(){
+  var td=today();
+  var list=S.tasks.filter(function(t){return S.biz==="all"||t.biz===S.biz;});
+  var open=list.filter(function(t){return !t.done;}).sort(function(a,b){return a.due<b.due?-1:1;});
+  var od=open.filter(function(t){return t.due<td;});
+  var tod=open.filter(function(t){return t.due===td;});
+  var up=open.filter(function(t){return t.due>td;});
+  var done=list.filter(function(t){return t.done;}).sort(function(a,b){return (b.doneAt||"")<(a.doneAt||"")?-1:1;}).slice(0,10);
+  document.getElementById("nOd").textContent=od.length;
+  document.getElementById("nTd").textContent=tod.length;
+  document.getElementById("nUp").textContent=up.length;
+  var h="";
+  if(!open.length)h+='<div class="empty">Nothing pending. Tap “Add a task” to note your first reminder.</div>';
+  h+=section("Overdue",od,true,"")+section("Today",tod,false,open.length?"No tasks due today.":"")+section("Upcoming",up,false,"");
+  if(done.length)h+='<details><summary>Recently done ('+done.length+')</summary>'+done.map(function(t){return card(t,false);}).join("")+'</details>';
+  document.getElementById("lists").innerHTML=h;
+}
+
+document.getElementById("date").textContent=new Date().toLocaleDateString("en-IN",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
+document.getElementById("tabs").addEventListener("click",function(e){
+  var b=e.target.closest(".tab");if(!b)return;S.biz=b.dataset.b;
+  try{localStorage.setItem("vv-biz",S.biz);}catch(err){}
+  applyBiz();
+  pkFill();
+  render();
+});
+function applyBiz(){
+  if(S.pks){S.pk=S.pks[S.biz];}
+  document.querySelectorAll(".tab").forEach(function(x){x.setAttribute("aria-pressed",x.dataset.b===S.biz?"true":"false");});
+  ["f-biz","o-biz","r-biz"].forEach(function(id){var el=document.getElementById(id);if(el)el.value=S.biz;});
+}
+var form=document.getElementById("form");
+document.getElementById("addBtn").addEventListener("click",function(){
+  form.classList.toggle("open");
+  document.getElementById("f-due").value=document.getElementById("f-due").value||today();
+  if(form.classList.contains("open"))document.getElementById("f-title").focus();
+});
+form.addEventListener("submit",function(e){
+  e.preventDefault();
+  var v=function(id){return document.getElementById(id).value.trim();};
+  S.tasks.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),title:v("f-title"),biz:v("f-biz"),type:v("f-type"),due:v("f-due"),repeat:v("f-rep"),party:v("f-party"),phone:v("f-phone"),amount:v("f-amt"),note:v("f-note"),done:false});
+  save();form.reset();document.getElementById("f-due").value=today();
+  if(S.biz!=="all")document.getElementById("f-biz").value=S.biz;
+  form.classList.remove("open");render();
+});
+document.getElementById("lists").addEventListener("click",function(e){
+  var card=e.target.closest(".task");if(!card)return;
+  var t=S.tasks.filter(function(x){return x.id===card.dataset.id;})[0];if(!t)return;
+  if(e.target.dataset.del){S.tasks=S.tasks.filter(function(x){return x!==t;});save();render();return;}
+  if(e.target.classList.contains("chk")){
+    if(t.done){t.done=false;}
+    else if(t.repeat&&t.repeat!=="none"){t.due=addRep(t.due,t.repeat);}
+    else{t.done=true;t.doneAt=new Date().toISOString();}
+    save();render();
+  }
+});
+var OST=["To schedule pickup","Pickup scheduled","Handed over","Delivered"];
+var RST=["Return initiated","Received","Inspected","Closed"];
+function ld(k){try{return JSON.parse(localStorage.getItem(k))||[];}catch(e){return [];}}
+function sv(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,5);}
+S.orders=ld("vv-orders");S.img=(function(){try{return JSON.parse(localStorage.getItem("vv-img"))||{};}catch(e){return {};}})();S.returns=ld("vv-returns");
+function bz(t){return S.biz==="all"||t.biz===S.biz;}
+function chip(x,c){return '<span class="tag '+(c||"")+'">'+esc(x)+'</span>';}
+function $(id){return document.getElementById(id);}
+function group(title,arr,fn){return arr.length?'<h2>'+title+' <small>('+arr.length+')</small></h2>'+arr.map(fn).join(""):"";}
+
+S.gopen=(function(){try{return JSON.parse(localStorage.getItem("vv-gopen"))||{};}catch(e){return {};}})();
+document.addEventListener("toggle",function(e){var d=e.target;if(d&&d.dataset&&d.dataset.g){S.gopen[d.dataset.g]=d.open;try{localStorage.setItem("vv-gopen",JSON.stringify(S.gopen));}catch(x){}}},true);
+function dnice(k){if(k==="Earlier")return k;var p=k.split("-").map(Number);return new Date(p[0],p[1]-1,p[2]).toLocaleDateString("en-IN",{weekday:"short",day:"numeric",month:"short"});}
+function dateGroups(list,keyFn,fn,pre,desc,tagFn,defOpen){
+  var keys=[],map={};
+  list.forEach(function(x){var k=keyFn(x)||"Earlier";if(!map[k]){map[k]=[];keys.push(k);}map[k].push(x);});
+  keys.sort();if(desc)keys.reverse();var ei=keys.indexOf("Earlier");if(ei>-1){keys.splice(ei,1);keys.push("Earlier");}
+  return keys.map(function(k){
+    var id=pre+k,open=(id in S.gopen)?S.gopen[id]:defOpen(k),tg=tagFn(k);
+    return '<details class="dg" data-g="'+esc(id)+'"'+(open?" open":"")+'><summary>'+esc(dnice(k))+(tg?" \u00b7 "+esc(tg):"")+' <small>('+map[k].length+')</small></summary>'+map[k].map(function(x,i){return fn(x,i+1);}).join("")+'</details>';
+  }).join("");
+}
+function tomorrow(){var d=new Date();d.setDate(d.getDate()+1);return fmt(d);}
+function cutOf(o){var m=/prime|same|next/i.test(o.ship||"")?[12,30]:[13,45];return m;}
+function leftTxt(o){
+  var n=new Date(),td=today();
+  if(o.st>0)return null;
+  if(o.by<td)return {t:"Ship-by date passed ("+nice(o.by)+")",bad:true};
+  if(o.by>td)return {t:"Due "+nice(o.by),bad:false};
+  var c=cutOf(o),dl=new Date(n.getFullYear(),n.getMonth(),n.getDate(),c[0],c[1]).getTime()-n.getTime();
+  var lab=(c[0]>12?c[0]-12:c[0])+":"+(c[1]<10?"0":"")+c[1]+" PM";
+  if(dl<=0)return {t:"Cut-off "+lab+" passed, schedule now",bad:true};
+  var m=Math.round(dl/60000);
+  return {t:"Schedule by "+lab+" ("+(m>=60?Math.floor(m/60)+" h ":"")+(m%60)+" min left)",bad:m<=60};
+}
+function oCard(o,n){
+  var lf=leftTxt(o),late=!!(lf&&lf.bad);
+  var h='<div class="task'+(late?" late":"")+(o.st===3?" done":"")+'" data-oid="'+o.id+'">'+(o.sku&&S.img[o.sku]?'<img class="oimg" loading="lazy" alt="" src="'+esc(S.img[o.sku])+'">':"")+'<div class="body"><div class="t">'+(n?'<span class="num">'+n+'.</span> ':"")+esc(o.prod)+'</div>';
+  h+='<div class="meta">'+esc(o.mkt)+" order "+esc(o.oid)+", ship by "+nice(o.by)+(o.price?", \u20b9"+esc(o.price):"")+(o.cod?", COD \u20b9"+esc(o.cod):"")+(o.sku?", SKU "+esc(o.sku):"")+'</div>';
+  h+=(Number(o.qty)>1?chip("QTY "+o.qty+" - pack "+o.qty+" pieces","qty multi"):chip("Qty 1","qty"))+chip(BIZ[o.biz])+chip(OST[o.st],"st")+(lf?chip(lf.t,lf.bad?"bad":""):"")+(o.ship?chip(o.ship):"")+(o.slot?chip("Pickup "+o.slot):"")+(o.fee?chip("Fee Rs "+o.fee):"");
+  h+='<div class="grid"><div><label>Invoice number</label><input data-of="inv" value="'+esc(o.inv||"")+'"></div><div><label>Tracking number (AWB)</label><input data-of="awb" value="'+esc(o.awb||"")+'"></div></div>';
+  h+='<div class="acts">';
+  if(o.mkt==="Amazon"&&/^\d{3}-\d{7}-\d{7}$/.test(o.oid||"")){
+    if(o.st===0)h+='<a class="btn nx" target="_blank" rel="noopener" href="https://sellercentral.amazon.in/easyship/schedule?orderID='+encodeURIComponent(o.oid)+'">Schedule pickup on Amazon</a>';
+    h+='<a class="btn" target="_blank" rel="noopener" href="https://sellercentral.amazon.in/orders-v3/order/'+encodeURIComponent(o.oid)+'">Open order</a>';
+  }
+  if(o.st>0)h+='<button class="btn" data-a="back">Undo last step</button>';
+  h+='<button class="btn" data-a="ret">Customer returned this</button><button class="btn del" data-a="del">Delete</button></div></div></div>';
+  return h;
+}
+function pendingOrders(){return S.orders.filter(function(o){return bz(o)&&o.st===0;}).sort(function(a,b){return a.by<b.by?-1:1;});}
+function procAsk(){
+  var n=pendingOrders().length;
+  if(!n){$("procBox").innerHTML='<section class="panel"><b>Nothing to schedule right now.</b><p class="meta">Every order shown has a pickup scheduled or has been handed over.</p><div class="acts"><button type="button" class="btn" data-p="close">Close</button></div></section>';return;}
+  $("procBox").innerHTML='<section class="panel"><h2 style="margin-top:0">Process orders</h2><p><b>'+n+' order'+(n>1?"s":"")+' to schedule</b> for '+esc(BIZ[S.biz]||"all firms")+'. How do you want to do it?</p><div class="acts"><button type="button" class="btn nx" data-p="pc">Claude is open on my computer</button><button type="button" class="btn" data-p="man">Manually, on this phone</button><button type="button" class="btn" data-p="close">Cancel</button></div></section>';
+}
+function procPc(){
+  var n=pendingOrders().length,c=gcfg();
+  if(!c.url||!c.key){$("procBox").innerHTML='<section class="panel"><b>The email link is not set up on this phone.</b><p class="meta">Open Email link setup and paste your link and key, then try again.</p><div class="acts"><button type="button" class="btn" data-p="close">Close</button></div></section>';return;}
+  $("procBox").innerHTML='<section class="panel"><h2 style="margin-top:0">Claude on your computer</h2><p>Claude processes <b>all</b> '+n+' order'+(n>1?"s":"")+' in one batch. Check that the Claude app is open on your computer, Seller Central is signed in, and Claude is watching for requests.</p><div class="acts"><button type="button" class="btn nx" data-p="send">Send '+n+' order'+(n>1?"s":"")+' to Claude</button><button type="button" class="btn" data-p="man">Do it manually</button><button type="button" class="btn" data-p="close">Cancel</button></div><p class="meta" id="procMsg">Pressing Send is your OK for these orders. Claude books them with Amazon\'s suggested weight and size.</p></section>';
+}
+var procTimer=null,procReq=null,procRes={};
+function procApi(act,body){
+  var c=gcfg();
+  if(body)return fetch(c.url,{method:"POST",body:JSON.stringify(Object.assign({key:c.key,action:act},body))}).then(function(r){return r.json();});
+  return fetch(c.url+(c.url.indexOf("?")<0?"?":"&")+"key="+encodeURIComponent(c.key)+"&action="+act,{cache:"no-store"}).then(function(r){return r.json();});
+}
+function mergeRes(res){
+  var ch=false,ci=false;
+  Object.keys(res||{}).forEach(function(k){
+    if(k.indexOf("IMG:")!==0)return;
+    var u=(res[k]&&res[k].note)||"",sku=k.slice(4);
+    if(/^https:\/\/m\.media-amazon\.com\//.test(u)&&S.img[sku]!==u){S.img[sku]=u;ci=true;}
+  });
+  if(ci){try{localStorage.setItem("vv-img",JSON.stringify(S.img));}catch(e){}ch=true;}
+  Object.keys(res||{}).forEach(function(oid){
+    var r=res[oid];if(!r)return;
+    var shipped=r.st==="skipped"&&/already (shipped|picked|handed)/i.test(r.note||"");
+    if(r.st!=="booked"&&!shipped)return;
+    S.orders.forEach(function(o){
+      if(o.oid!==oid||o.st!==0)return;
+      if(shipped){o.st=2;ch=true;return;}
+      o.st=1;if(r.inv)o.inv=r.inv;if(r.awb)o.awb=r.awb;if(r.fee)o.fee=r.fee;if(r.slot)o.slot=r.slot;ch=true;
+    });
+  });
+  if(ch){sv("vv-orders",S.orders);render();}
+}
+function procStop(){if(procTimer){clearInterval(procTimer);procTimer=null;}}
+function procShow(){
+  var r=procReq;if(!r||!$("procBox"))return;
+  var age=Math.round((Date.now()-r.ts)/60000),h='<section class="panel"><h2 style="margin-top:0">Claude is on it</h2>';
+  var say={waiting:"Sent. Waiting for Claude to pick it up.",working:"Claude is working on it now.",done:"All done.",cancelled:"Cancelled."}[r.status]||r.status;
+  h+='<p><b>'+say+'</b></p>';
+  if(r.status==="waiting"&&age>=3)h+='<p class="meta">Claude has not picked it up for '+age+' minutes. Is the Claude app open and watching? You can cancel and do it manually.</p>';
+  var cnt={wait:0,booked:0,ship:0,skip:0,fail:0},rows=[];
+  r.orders.forEach(function(o){
+    var x=procRes[o.oid];x=x&&x.ts>=r.ts?x:null;
+    var so=S.orders.filter(function(z){return z.oid===o.oid;})[0]||{},prod=so.prod||o.prod||"",t="Waiting";
+    if(!x)cnt.wait++;
+    else if(x.st==="booked"){cnt.booked++;t="Booked. Invoice "+(x.inv||"?")+", tracking "+(x.awb||"?")+(x.fee?", fee Rs "+x.fee:"")+(x.slot?", pickup "+x.slot:"");}
+    else if(x.st==="skipped"&&/already (shipped|picked|handed)/i.test(x.note||"")){cnt.ship++;t="Already shipped (marked done)";}
+    else{if(x.st==="skipped")cnt.skip++;else cnt.fail++;t=(x.st==="skipped"?"Skipped: ":"Failed: ")+(x.note||"");}
+    rows.push({o:o,prod:prod,t:t,w:!x,sh:x&&x.st==="skipped"&&/already (shipped|picked|handed)/i.test(x.note||"")});
+  });
+  h+='<p class="meta">'+r.orders.length+' orders: '+cnt.booked+' booked, '+cnt.ship+' already shipped, '+cnt.skip+' skipped, '+cnt.fail+' failed, '+cnt.wait+' waiting.</p>';
+  var show=r.orders.length<=10?rows:rows.filter(function(x){return !x.w&&!x.sh;});
+  h+=show.map(function(x){return '<div class="task"><div class="body"><div class="t">'+esc(x.prod)+'</div><div class="meta">'+esc(x.o.oid)+'</div><div class="meta"><b>'+esc(x.t)+'</b></div></div></div>';}).join("");
+  h+='<div class="acts">';
+  if(r.status==="waiting"||r.status==="working")h+='<button type="button" class="btn" data-p="cancelreq">Cancel request</button>';
+  h+='<button type="button" class="btn" data-p="man">Do the rest manually</button><button type="button" class="btn" data-p="close">Close</button></div></section>';
+  $("procBox").innerHTML=h;
+}
+function procPoll(){
+  procApi("status").then(function(j){
+    if(!j||!j.ok||!j.req)return;
+    procReq=j.req;procRes=j.res||{};mergeRes(procRes);procShow();
+    if(j.req.status==="done"||j.req.status==="cancelled")procStop();
+  }).catch(function(){});
+}
+function procSend(){
+  var fee=0;
+  var os=pendingOrders().map(function(o){return {oid:o.oid,biz:o.biz,prod:o.prod,by:o.by};});
+  $("procMsg").textContent="Sending...";
+  procApi("request",{orders:os,feeLimit:fee}).then(function(j){
+    if(!j||!j.ok){$("procMsg").textContent="Could not send: "+((j&&j.error)||"unknown error");return;}
+    procReq=j.req;procRes=j.res||{};procShow();procStop();procTimer=setInterval(procPoll,10000);
+  }).catch(function(){$("procMsg").textContent="Could not reach the email link. Check your internet.";});
+}
+function procMan(){
+  var l=pendingOrders();
+  $("procBox").innerHTML='<section class="panel"><h2 style="margin-top:0">Manually</h2><p>Schedule each pickup and print the label and invoice. The next Claude check marks them as done.</p>'+l.map(function(o,i){return '<div class="task"><div class="body"><div class="t"><span class="num">'+(i+1)+'.</span> '+esc(o.prod)+'</div><div class="meta">'+esc(o.oid)+', ship by '+nice(o.by)+'</div><div class="acts">'+(/^\d{3}-\d{7}-\d{7}$/.test(o.oid||"")?'<a class="btn nx" target="_blank" rel="noopener" href="https://sellercentral.amazon.in/easyship/schedule?orderID='+encodeURIComponent(o.oid)+'">Schedule pickup on Amazon</a>':"")+'</div></div></div>';}).join("")+'<div class="acts"><button type="button" class="btn" data-p="close">Close</button></div></section>';
+}
+function procNone(){$("procBox").innerHTML='<section class="panel"><b>Nothing to schedule right now.</b><p class="meta">Every order shown has a pickup scheduled or has been handed over.</p><div class="acts"><button type="button" class="btn" data-p="close">Close</button></div></section>';}
+$("procBtn").addEventListener("click",function(){if(!pendingOrders().length)procNone();else procPc();});
+$("procManBtn").addEventListener("click",function(){if(!pendingOrders().length)procNone();else procMan();});
+$("procBox").addEventListener("click",function(e){
+  var a=e.target.dataset.p;if(!a)return;
+  if(a==="close"){procStop();$("procBox").innerHTML="";}
+  else if(a==="pc")procPc();
+  else if(a==="man"){procStop();procMan();}
+  else if(a==="send")procSend();
+  else if(a==="cancelreq"){procApi("cancel").then(function(j){if(j&&j.req){procReq=j.req;procShow();}procStop();}).catch(function(){});}
+});
+function renderOrders(){
+  var l=S.orders.filter(bz),td=today(),tm=tomorrow();
+  var pend=l.filter(function(o){return o.st===0;});
+  var done=l.filter(function(o){return o.st>=1;});
+  var h=pend.length?dateGroups(pend,function(o){return o.by;},oCard,"o",true,function(k){return k==="Earlier"?"Overdue":k<td?"Overdue":k===td?"Ship today":k===tm?"Ship tomorrow":"";},function(k){return k<=tm;}):'<div class="empty">Nothing waiting for a pickup. New Amazon orders appear here by themselves from your email.</div>';
+  if(done.length)h+='<details class="dg" data-g="o-done"'+(("o-done" in S.gopen&&S.gopen["o-done"])?" open":"")+'><summary>Pickup scheduled or handed over <small>('+done.length+')</small></summary>'+dateGroups(done,function(o){return o.by;},oCard,"od",true,function(){return "";},function(){return false;})+'</details>';
+  $("oList").innerHTML=h;
+}
+$("oList").addEventListener("change",function(e){
+  var f=e.target.dataset.of,c=e.target.closest(".task");if(!f||!c)return;
+  var o=S.orders.filter(function(x){return x.id===c.dataset.oid;})[0];if(!o)return;
+  o[f]=e.target.value.trim();sv("vv-orders",S.orders);
+});
+setInterval(function(){var a=document.activeElement;if(document.hidden||(a&&a.closest&&a.closest("#oList")&&a.tagName==="INPUT"))return;renderOrders();},60000);
+
+$("views").addEventListener("click",function(e){
+  var b=e.target.closest(".vtab");if(!b)return;
+  document.querySelectorAll(".vtab").forEach(function(x){x.setAttribute("aria-pressed",x===b?"true":"false");});
+  ["tasks","orders","returns","ask"].forEach(function(v){$("v-"+v).hidden=(v!==b.dataset.v);});
+});
+function openForm(fid,bid,did,dval){
+  var f=$(fid);f.classList.toggle("open");
+  $(bid).value=S.biz!=="all"?S.biz:"janta";
+  if(did&&!$(did).value)$(did).value=dval;
+}
+$("oAdd").addEventListener("click",function(){openForm("oForm","o-biz","o-by",today());});
+$("rAdd").addEventListener("click",function(){openForm("rForm","r-biz",null,null);});
+$("oForm").addEventListener("submit",function(e){
+  e.preventDefault();
+  S.orders.push({id:uid(),mkt:$("o-mkt").value,biz:$("o-biz").value,oid:$("o-id").value.trim(),prod:$("o-prod").value.trim(),by:$("o-by").value,awb:$("o-awb").value.trim(),st:0});
+  sv("vv-orders",S.orders);this.reset();this.classList.remove("open");render();
+});
+$("rForm").addEventListener("submit",function(e){
+  e.preventDefault();
+  S.returns.push({id:uid(),mkt:$("r-mkt").value,biz:$("r-biz").value,oid:$("r-id").value.trim(),prod:$("r-prod").value.trim(),reason:$("r-reason").value,claimBy:$("r-claim").value,filed:false,st:0,d:today()});
+  sv("vv-returns",S.returns);this.reset();this.classList.remove("open");render();
+});
+$("oList").addEventListener("click",function(e){
+  var a=e.target.dataset.a,c=e.target.closest(".task");if(!a||!c)return;
+  var o=S.orders.filter(function(x){return x.id===c.dataset.oid;})[0];if(!o)return;
+  if(a==="next"&&o.st<3)o.st++;
+  else if(a==="back"&&o.st>0)o.st--;
+  else if(a==="del")S.orders=S.orders.filter(function(x){return x!==o;});
+  else if(a==="ret"){S.returns.push({id:uid(),mkt:o.mkt,biz:o.biz,oid:o.oid,prod:o.prod,reason:"Customer changed mind",claimBy:"",filed:false,st:0,d:today()});sv("vv-returns",S.returns);}
+  sv("vv-orders",S.orders);render();
+});
+$("rList").addEventListener("click",function(e){
+  var a=e.target.dataset.a,c=e.target.closest(".task");if(!a||!c)return;
+  var r=S.returns.filter(function(x){return x.id===c.dataset.rid;})[0];if(!r)return;
+  if(a==="next"&&r.st<3)r.st++;
+  else if(a==="claim")r.filed=true;
+  else if(a==="del")S.returns=S.returns.filter(function(x){return x!==r;});
+  sv("vv-returns",S.returns);render();
+});
+
+var RS=[["damag","Damaged"],["defect","Damaged"],["wrong","Wrong item"],["incorrect","Wrong item"],["not as described","Not as described"],["different from","Not as described"],["changed","Customer changed mind"],["reject","Rejected"],["no longer need","Customer changed mind"]];
+function blankPk(){return {exp:"",got:"",codes:"",seen:{},ids:[],skip:[],otp:"",otpTs:0,otpValid:"",otpList:[],skipOtps:[]};}
+function addOtp(p,otp,ts,valid){
+  if(!p.otpList)p.otpList=[];
+  if(!p.otpList.some(function(x){return x.otp===otp;}))p.otpList.push({otp:otp,ts:ts||0,valid:valid||""});
+  p.otpList.sort(function(a,b){return b.ts-a.ts;});
+  var t=p.otpList[0];p.otp=t.otp;p.otpTs=t.ts;p.otpValid=t.valid;
+}
+S.pks={janta:blankPk(),vb:blankPk()};S.msg="";
+try{var pp=JSON.parse(localStorage.getItem("vv-pickup2"));if(pp&&pp.janta&&pp.vb)S.pks=pp;}catch(e){}
+S.pk=S.pks[S.biz];
+function savePk(){sv("vv-pickup2",S.pks);}
+function gstSoon(){var n=new Date();return new Date(n.getFullYear(),n.getMonth()+1,0).getDate()-n.getDate()<=7;}
+function opt(list,sel){return list.map(function(o){var v=o[0],l=o[1];return '<option value="'+v+'"'+(v===sel?" selected":"")+'>'+l+'</option>';}).join("");}
+var BOPT=[["janta","Janta Machinery Store"],["vb","VB Enterprises"]];
+var ROPT=["Customer changed mind","Damaged","Wrong item","Not as described","Rejected","Amazon CS","Other"].map(function(x){return [x,x];});
+var COPT=[["","Not opened yet"],["ok","OK"],["damaged","Damaged"],["wrong","Wrong item"]];
+
+function parseReturns(t){
+  var re=/\b\d{3}-\d{7}-\d{7}\b|\bOD\d{12,20}\b/g,m,hits=[],added=0,codes=[];
+  while((m=re.exec(t))){if(!hits.some(function(h){return h.id===m[0];}))hits.push({id:m[0],i:m.index});}
+  var fm=t.search(/in case of any issues|contact seller support/i);
+  hits.forEach(function(h,k){
+    var end=k+1<hits.length?hits[k+1].i:(fm>h.i?fm:t.length);
+    var seg=t.slice(h.i+h.id.length,end);
+    var parts=seg.split(/[\r\n\t]+/).map(function(x){return x.trim();}).filter(Boolean);
+    var track="",rest=[];
+    parts.forEach(function(x){if(!track&&/^\d{10,16}$/.test(x))track=x;else rest.push(x);});
+    if(track)codes.push(track.slice(-4));
+    if(S.returns.some(function(r){return r.oid===h.id;}))return;
+    var prod="",reason="";
+    if(rest.length){
+      var li=0;rest.forEach(function(x,i){if(x.length>rest[li].length)li=i;});
+      prod=rest[li];
+      var others=rest.filter(function(x,i){return i!==li;});
+      if(others.length)reason=others[others.length-1];
+    }
+    var lab=seg.match(/(?:item|product|title|description)\s*[:\-]\s*([^\n]{3,90})/i);
+    if(!prod&&lab)prod=lab[1].split(/\s+(?:reason|qty|quantity|order|status)\b/i)[0].trim();
+    var qm=prod.match(/\((\d+)\)\s*$/);var qty=qm?+qm[1]:1;
+    prod=prod.replace(/\s*\(\d+\)\s*$/,"").trim();
+    if(!reason){var lw=seg.toLowerCase();reason="Other";for(var i=0;i<RS.length;i++){if(lw.indexOf(RS[i][0])>-1){reason=RS[i][1];break;}}}
+    else{var lr=reason.toLowerCase();for(var j=0;j<RS.length;j++){if(lr.indexOf(RS[j][0])>-1){reason=RS[j][1];break;}}}
+    S.returns.push({id:uid(),mkt:h.id.indexOf("OD")===0?"Flipkart":"Amazon",biz:S.biz!=="all"?S.biz:"janta",oid:h.id,track:track,prod:prod,qty:qty,reason:reason,claimBy:"",filed:false,st:0,recv:false,inv:"",res:"",ev:false,invCx:false,d:today()});
+    added++;
+  });
+  return {n:added,found:hits.length,codes:codes,ids:hits.map(function(h){return h.id;})};
+}
+
+function rCard(r,n){
+  var d=r.claimBy?Math.round((new Date(r.claimBy)-new Date(today()))/864e5):null;
+  var bad=r.res==="damaged"||r.res==="wrong";
+  var need=bad&&!r.filed&&r.claimBy;
+  var late=(need&&d<=3)||(r.recv&&!r.invCx&&gstSoon());
+  var h='<div class="task'+(late?" late":"")+(r.st===3?" done":"")+'" data-rid="'+r.id+'"><div class="body"><div class="t">'+(n?'<span class="num">'+n+'.</span> ':"")+esc(r.prod||"Product not read, please add")+'</div>';
+  h+='<div class="meta">'+esc(r.mkt)+" ID "+esc(r.oid)+(r.track?", tracking ending "+esc(r.track.slice(-4)):"")+(r.qty>1?", qty "+esc(r.qty):"")+'</div>';
+  h+=chip(r.recv?"Received":"Not received yet")+(r.res?chip(COPT.filter(function(o){return o[0]===r.res;})[0][1],bad?"bad":""):"");
+  if(r.recv&&!r.invCx)h+=chip("Invoice not cancelled","bad");
+  if(r.filed)h+=chip("Claim filed");
+  else if(need)h+=chip(d<0?"Claim deadline passed":"File claim by "+nice(r.claimBy),d<=3?"bad":"");
+  var stp=bad?[["Received",r.recv],["Photos",r.ev],["Claim",r.filed],["Invoice",r.invCx]]:[["Received",r.recv],["Checked",!!r.res],["Invoice",r.invCx]];
+  var cur=-1;stp.forEach(function(x,k){if(cur<0&&!x[1])cur=k;});
+  h+='<div class="steps">'+stp.map(function(x,k){return (k?'<span class="stl'+(x[1]||stp[k-1][1]&&x[1]?" d":"")+(stp[k-1][1]?" d":"")+'"></span>':"")+'<div class="stp'+(x[1]?" d":(k===cur?" c":""))+'"><i>'+(x[1]?"\u2713":"")+'</i>'+x[0]+'</div>';}).join("")+'</div>';
+  h+='<div class="grid"><div class="full"><label>Product</label><input data-f="prod" value="'+esc(r.prod)+'"></div>';
+  h+='<div><label>Firm</label><select data-f="biz">'+opt(BOPT,r.biz)+'</select></div><div><label>Reason</label><select data-f="reason">'+opt(ROPT.concat(ROPT.some(function(o){return o[0]===r.reason;})||!r.reason?[]:[[r.reason,r.reason]]),r.reason)+'</select></div>';
+  h+='<div><label>Invoice number</label><input data-f="inv" value="'+esc(r.inv)+'"></div><div><label>Condition after opening</label><select data-f="res">'+opt(COPT,r.res||"")+'</select></div>';
+  if(bad)h+='<div class="full"><label>Last date to file claim</label><input type="date" data-f="claimBy" value="'+esc(r.claimBy)+'"></div>';
+  h+='</div><label class="ck"><input type="checkbox" data-f="recv"'+(r.recv?" checked":"")+'> Parcel received and matched with SMS</label>';
+  if(bad)h+='<label class="ck"><input type="checkbox" data-f="ev"'+(r.ev?" checked":"")+'> Photos and video saved</label>';
+  h+='<label class="ck"><input type="checkbox" data-f="invCx"'+(r.invCx?" checked":"")+'> Invoice cancelled in billing software</label><div class="acts">';
+  if(r.st<3)h+='<button class="btn nx" data-x="close">Close this return</button>';
+  if(bad&&!r.filed)h+='<button class="btn" data-a="claim">Claim filed</button>';
+  h+='<button class="btn del" data-a="del">Delete</button></div></div></div>';
+  return h;
+}
+function renderPickup(){
+  var otpHtml=S.pk.otp?'<div class="otpbox"><span>OTP for the delivery handheld'+(S.pk.otpValid?' (valid through '+esc(S.pk.otpValid)+')':'')+'</span><b>'+esc(S.pk.otp)+'</b>'+((S.pk.otpList||[]).length>1?'<small>Earlier OTPs today: '+S.pk.otpList.slice(1).map(function(x){return esc(x.otp);}).join(', ')+'</small>':'')+'</div>':"";
+  var exp=S.pk.exp===""?null:+S.pk.exp,got=S.pk.got===""?null:+S.pk.got,h="";
+  if(exp!==null&&got!==null)h+=exp===got?'<p class="ok"><b>Parcel count matches ('+got+' of '+exp+').</b></p>':'<p class="bad"><b>Count mismatch: SMS says '+exp+', you received '+got+'.</b> Check before you enter the OTP on the handheld.</p>';
+  h=otpHtml+h;
+  var cs=S.pk.codes.split(",").map(function(x){return x.trim();}).filter(Boolean);
+  if(cs.length){
+    h+='<div class="meta">Tap each shipment as you receive it:</div><div class="acts">'+cs.map(function(c){return '<button type="button" class="btn'+(S.pk.seen[c]?" nx":"")+'" data-c="'+esc(c)+'">'+esc(c)+(S.pk.seen[c]?" \u2713":"")+'</button>';}).join("")+'</div>';
+    var miss=cs.filter(function(c){return !S.pk.seen[c];}).length;
+    h+='<p class="'+(miss?"bad":"ok")+'">'+(miss?miss+" shipment(s) not received yet.":"All listed shipments received.")+'</p>';
+  }
+  h+='<div class="acts"><button type="button" class="btn" id="pReset">Start a new pickup</button></div>';
+  if(S.msg)h+='<p class="meta">'+esc(S.msg)+'</p>';
+  $("pOut").innerHTML=h;
+}
+function renderReturns(){
+  var ch=false;S.returns.forEach(function(r){if(r.inv)return;var o=S.orders.filter(function(x){return x.oid===r.oid&&x.inv;})[0];if(o){r.inv=o.inv;ch=true;}});if(ch)sv("vv-returns",S.returns);
+  var l=S.returns.filter(bz).sort(function(a,b){return (a.claimBy||"9999")<(b.claimBy||"9999")?-1:1;});
+  var op=l.filter(function(r){return r.st<3;});
+  var pend=op.filter(function(r){return r.recv&&!r.invCx;}).length;
+  $("gst").innerHTML=pend?'<div class="'+(gstSoon()?"warn":"panel")+'">'+pend+" received return(s) still need the invoice cancelled in your billing software before the monthly GST return.</div>":"";
+  var td=today();
+  var h=op.length?dateGroups(op,function(r){return r.d;},rCard,"r",true,function(k){return k===td?"Today":"";},function(k){return k===td||k==="Earlier";}):'<div class="empty">No open returns. They appear here by themselves from your email.</div>';
+  var dn=l.filter(function(r){return r.st===3;}).slice(-10);
+  if(dn.length)h+='<details><summary>Closed ('+dn.length+')</summary>'+dn.map(function(r){return rCard(r);}).join("")+'</details>';
+  $("rList").innerHTML=h;
+  renderPickup();
+}
+$("rList").addEventListener("change",function(e){
+  var f=e.target.dataset.f,c=e.target.closest(".task");if(!f||!c)return;
+  var r=S.returns.filter(function(x){return x.id===c.dataset.rid;})[0];if(!r)return;
+  r[f]=e.target.type==="checkbox"?e.target.checked:e.target.value;
+  sv("vv-returns",S.returns);
+  if(e.target.tagName==="SELECT"||e.target.type==="checkbox"||f==="claimBy")render();
+});
+$("rList").addEventListener("click",function(e){
+  if(e.target.dataset.x!=="close")return;
+  var c=e.target.closest(".task"),r=S.returns.filter(function(x){return x.id===c.dataset.rid;})[0];
+  if(r){r.st=3;sv("vv-returns",S.returns);render();}
+});
+["p-exp","p-got","p-codes"].forEach(function(id,i){
+  $(id).addEventListener("input",function(){S.pk[["exp","got","codes"][i]]=this.value;savePk();renderPickup();});
+});
+$("pOut").addEventListener("click",function(e){
+  var c=e.target.dataset.c;
+  if(c){S.pk.seen[c]=!S.pk.seen[c];}
+  else if(e.target.id==="pReset"){var old=S.pk.ids||[],oo=(S.pk.otpList||[]).map(function(x){return x.otp;}).concat(S.pk.skipOtps||[]);S.pks[S.biz]=S.pk=blankPk();S.pk.skip=old.slice();S.pk.skipOtps=oo;S.msg="";$("p-text").value="";pkFill();}
+  else return;
+  savePk();renderPickup();
+});
+function pkFill(){$("p-exp").value=S.pk.exp;$("p-got").value=S.pk.got;$("p-codes").value=S.pk.codes;}
+$("pRead").addEventListener("click",function(){
+  var t=$("p-text").value;
+  var res=parseReturns(t);
+  var om=t.match(/\bOTP\b[^\d\n]{0,25}(\d{4,8})\b/i);
+  if(om&&res.found){var vm=t.match(/valid\s+(?:through|till|until)\s+([0-9\/\-\.]+)/i);addOtp(S.pk,om[1],Date.now(),vm?vm[1]:"");}
+  if(!S.pk.ids)S.pk.ids=[];
+  res.ids.forEach(function(id){if(S.pk.ids.indexOf(id)<0)S.pk.ids.push(id);});
+  var cs=S.pk.codes?S.pk.codes.split(",").map(function(x){return x.trim();}).filter(Boolean):[];
+  var x,re=/(?:ending(?:\s+with|\s+in)?|last\s*4(?:\s*digits)?(?:\s*of)?(?:\s*(?:the\s*)?shipment(?:\s*id)?)?)\s*[:\-]?\s*(\d{4})\b|[X*]{3,}(\d{4})\b/gi;
+  while((x=re.exec(t))){var c=x[1]||x[2];if(cs.indexOf(c)<0)cs.push(c);}
+  res.codes.forEach(function(c){if(cs.indexOf(c)<0)cs.push(c);});
+  S.pk.codes=cs.join(", ");
+  var m=t.match(/returned\s+(\d+)\s+(?:of\s+your\s+)?(?:parcels?|packages?|shipments?)/i)||t.match(/(\d+)\s*(?:parcels?|packages?|shipments?|returns?|pickups?)/i);
+  if(S.pk.ids.length)S.pk.exp=String(Math.max(S.pk.ids.length,cs.length));
+  else if(m)S.pk.exp=m[1];
+  S.msg="Read this paste: "+res.found+" order ID(s), "+res.n+" new return(s) added. Pickup total so far: "+(S.pk.exp||"0")+" parcels, "+cs.length+" shipment code(s). Please check each one.";
+  if(!res.found)S.msg="No order ID was found in this text, so nothing was added. Amazon IDs look like 123-1234567-1234567 and Flipkart IDs start with OD. Paste the full email text.";
+  $("p-text").value="";
+  sv("vv-returns",S.returns);savePk();pkFill();render();
+});
+function gcfg(){try{return JSON.parse(localStorage.getItem("vv-gmail"))||{};}catch(e){return {};}}
+function gmSay(t){$("gmMsg").textContent=t;}
+$("gmSave").addEventListener("click",function(){
+  var u=$("gm-url").value.trim(),k=$("gm-key").value.trim();
+  try{localStorage.setItem("vv-gmail",JSON.stringify({url:u,key:k}));}catch(e){}
+  gmSay(u&&k?"Saved. Tap Fetch new returns.":"Please fill both the link and the key.");
+});
+var askHist=[];
+function askData(){
+  var f=function(b){return BIZ[b]||b;};
+  return {today:today(),
+    returns:S.returns.map(function(r){return {firm:f(r.biz),market:r.mkt,orderId:r.oid,trackingLast4:r.track?String(r.track).slice(-4):"",product:r.prod,qty:r.qty||1,reason:r.reason,received:!!r.recv,condition:r.res||"not opened",photosSaved:!!r.ev,claimBy:r.claimBy||"",claimFiled:!!r.filed,invoiceNo:r.inv||"",invoiceCancelled:!!r.invCx,closed:r.st===3};}),
+    orders:S.orders.map(function(o){var c=cutOf(o);return {firm:f(o.biz),market:o.mkt,orderId:o.oid,product:o.prod,sku:o.sku||"",qty:o.qty||1,price:o.price||"",codAmount:o.cod||"",shippingService:o.ship||"",shipBy:o.by,scheduleByTimeIST:c[0]+":"+(c[1]<10?"0":"")+c[1],status:OST[o.st],invoiceNo:o.inv||"",awb:o.awb||""};}),
+    tasks:S.tasks.map(function(t){return {firm:f(t.biz),title:t.title,type:t.type,due:t.due,done:!!t.done,party:t.party||"",amount:t.amount||"",note:t.note||""};}),
+    pickups:{janta:{expected:S.pks.janta.exp,received:S.pks.janta.got},vb:{expected:S.pks.vb.exp,received:S.pks.vb.got}}};
+}
+function askShow(){
+  $("askLog").innerHTML=askHist.map(function(m){return '<div class="ab '+(m.r==="u"?"u":"a")+'">'+esc(m.t)+'</div>';}).join("");
+}
+var askBusy=false;
+function askSend(q){
+  q=(q||"").trim();if(!q||askBusy)return;
+  var c=gcfg();
+  if(!c.url||!c.key){askHist.push({r:"a",t:"Not connected yet. Open the Returns tab, then Email link setup, and paste your link and key."});askShow();return;}
+  askHist.push({r:"u",t:q});askHist.push({r:"a",t:"Thinking..."});askShow();askBusy=true;$("askIn").value="";
+  var hist=askHist.slice(0,-2).slice(-6).map(function(m){return {role:m.r==="u"?"user":"model",text:m.t};});
+  fetch(c.url,{method:"POST",body:JSON.stringify({key:c.key,action:"ask",q:q,history:hist,data:askData()})})
+  .then(function(r){return r.json();})
+  .then(function(j){askBusy=false;askHist.pop();askHist.push({r:"a",t:j&&j.ok?j.answer:(j&&j.error==="wrong key"?"The key in this app does not match your script key.":"Could not get an answer: "+((j&&j.error)||"unknown error"))});askShow();})
+  .catch(function(){askBusy=false;askHist.pop();askHist.push({r:"a",t:"Could not reach the script. Check your internet and the link in Email link setup."});askShow();});
+}
+$("askGo").addEventListener("click",function(){askSend($("askIn").value);});
+$("askQuick").addEventListener("click",function(e){var q=e.target.dataset.q;if(q)askSend(q);});
+var gmBusy=false;
+function fetchReturns(){
+  var c=gcfg();
+  if(!c.url||!c.key){gmSay("Not connected yet. Open Email link setup and paste your link and key.");return;}
+  if(gmBusy)return;gmBusy=true;gmSay("Fetching returns from email...");
+  fetch(c.url+(c.url.indexOf("?")<0?"?":"&")+"key="+encodeURIComponent(c.key),{cache:"no-store"})
+  .then(function(r){return r.json();})
+  .then(function(j){
+    gmBusy=false;
+    if(!j||!j.ok){gmSay("The email link replied: "+(j&&j.error?j.error:"unknown error"));return;}
+    var added=0,td=today();
+    (j.items||[]).forEach(function(it){
+      var biz=it.biz==="vb"?"vb":"janta";
+      if(!S.returns.some(function(r){return r.oid===it.oid;})){
+        S.returns.push({id:uid(),mkt:it.mkt||"Amazon",biz:biz,oid:it.oid,track:it.track||"",prod:it.prod||"",qty:it.qty||1,reason:it.reason||"Other",claimBy:"",filed:false,st:0,recv:false,inv:"",res:"",ev:false,invCx:false,d:it.date||td});
+        added++;
+      }
+      if(it.date===td){
+        var p=S.pks[biz];if(!p.ids)p.ids=[];if(!p.skip)p.skip=[];
+        if(p.skip.indexOf(it.oid)>-1)return;
+        if(p.ids.indexOf(it.oid)<0){p.ids.push(it.oid);p.skipOtps=[];}
+        var cs=p.codes?p.codes.split(",").map(function(x){return x.trim();}).filter(Boolean):[];
+        if(it.track){var c4=it.track.slice(-4);if(cs.indexOf(c4)<0)cs.push(c4);}
+        p.codes=cs.join(", ");p.exp=String(Math.max(p.ids.length,cs.length));
+      }
+    });
+    var addedO=0;
+    (j.orders||[]).forEach(function(it){
+      if(S.orders.some(function(x){return x.oid===it.oid;}))return;
+      S.orders.push({id:uid(),mkt:"Amazon",biz:it.biz==="vb"?"vb":"janta",oid:it.oid,prod:it.prod||"",by:it.shipBy||td,awb:"",st:(it.shipBy&&it.shipBy<td?2:0),sku:it.sku||"",qty:it.qty||1,price:it.price||"",cod:it.cod||"",ship:it.shipUsing||"",inv:""});
+      addedO++;
+    });
+    if(addedO)sv("vv-orders",S.orders);
+    mergeRes(j.res);
+    (j.otps||[]).forEach(function(o){
+      if(o.date!==td)return;
+      var b2=o.biz==="vb"?"vb":"janta",p2=S.pks[b2];
+      if((p2.skipOtps||[]).indexOf(o.otp)>-1)return;
+      addOtp(p2,o.otp,o.ts||0,o.valid||"");
+    });
+    sv("vv-returns",S.returns);savePk();
+    gmSay((added?added+" new return(s) added. ":"No new returns. ")+(addedO?addedO+" new order(s) added.":""));
+    pkFill();render();
+  })
+  .catch(function(){gmBusy=false;gmSay("Could not reach the email link. Check your internet and the link.");});
+}
+$("gmFetch").addEventListener("click",fetchReturns);
+document.addEventListener("visibilitychange",function(){if(!document.hidden)fetchReturns();});
+pkFill();
+load();document.getElementById("f-due").value=today();applyBiz();render();
+(function(){var c=gcfg();$("gm-url").value=c.url||"";$("gm-key").value=c.key||"";
+  if(c.url&&c.key)fetchReturns();else gmSay("Not connected yet. Open Email link setup and paste your link and key.");})();
+</script>
+<script>if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){});});}</script>
+</body>
+</html>

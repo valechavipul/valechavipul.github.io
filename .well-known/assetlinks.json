@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "app.netlify.sweet_dodol_c29ac6.twa",
+        "sha256_cert_fingerprints": ["8F:9D:B3:98:39:78:0E:02:1C:40:CF:8C:3D:47:BC:9F:9F:82:96:A7:17:DB:02:D6:CF:F7:6E:9E:43:26:A5:EC"]
+      }
+    }]
