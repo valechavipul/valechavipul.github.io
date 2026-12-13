@@ -35,6 +35,7 @@ form.open{display:block}
 label{display:block;font-size:.85rem;color:var(--mute);margin-bottom:3px}
 input,select,textarea{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:9px 10px}
 :focus-visible{outline:3px solid var(--steel);outline-offset:2px}
+.save.done{background:var(--ok);color:#fff}
 .save{background:var(--ink);color:var(--bg);border:0;border-radius:6px;padding:11px 18px;font:inherit;font-weight:700;cursor:pointer;margin-top:12px}
 h2{font-size:1.05rem;font-weight:800;margin:22px 0 8px}
 h2 small{color:var(--mute);font-weight:400}
@@ -647,11 +648,23 @@ $("pRead").addEventListener("click",function(){
 });
 function gcfg(){try{return JSON.parse(localStorage.getItem("vv-gmail"))||{};}catch(e){return {};}}
 function gmSay(t){$("gmMsg").textContent=t;}
+function gmBtn(){
+  var c=gcfg(),b=$("gmSave");
+  if(c.url&&c.key){b.textContent="Saved \u2713";b.classList.add("done");}
+  else{b.textContent="Save link";b.classList.remove("done");}
+}
 $("gmSave").addEventListener("click",function(){
   var u=$("gm-url").value.trim(),k=$("gm-key").value.trim();
+  if(!u||!k){gmSay("Please fill both the link and the key.");return;}
   try{localStorage.setItem("vv-gmail",JSON.stringify({url:u,key:k}));}catch(e){}
-  gmSay(u&&k?"Saved. Tap Fetch new returns.":"Please fill both the link and the key.");
+  gmBtn();
+  gmSay("Saved. Fetching your returns and orders now.");
+  var d=$("gmSave").closest("details");if(d)d.open=false;
+  window.scrollTo(0,0);
+  fetchReturns();
 });
+["gm-url","gm-key"].forEach(function(id){$(id).addEventListener("input",function(){var b=$("gmSave");b.textContent="Save link";b.classList.remove("done");});});
+(function(){var c=gcfg();if(c.url)$("gm-url").value=c.url;gmBtn();})();
 var askHist=[];
 function askData(){
   var f=function(b){return BIZ[b]||b;};
