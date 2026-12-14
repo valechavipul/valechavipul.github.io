@@ -155,14 +155,6 @@ details summary{cursor:pointer;font-weight:800;margin:22px 0 8px}
   </section>
   <section class="panel">
     <h2 style="margin-top:0">Pickup day</h2>
-    <label for="p-text">Paste the SMS and email text here</label>
-    <textarea id="p-text" rows="5" placeholder="Paste the pickup SMS and the return email"></textarea>
-    <button class="save" id="pRead" type="button">Read text and add returns</button>
-    <div class="grid" style="margin-top:12px">
-      <div><label for="p-exp">Parcels expected (from SMS)</label><input id="p-exp" type="number" min="0" inputmode="numeric"></div>
-      <div><label for="p-got">Parcels handed to me</label><input id="p-got" type="number" min="0" inputmode="numeric"></div>
-      <div class="full"><label for="p-codes">Last 4 digits of each shipment, separated by commas</label><input id="p-codes" placeholder="1234, 5678"></div>
-    </div>
     <div id="pOut"></div>
   </section>
   <div id="gst"></div>
@@ -671,19 +663,21 @@ function rCard(r,n){
   h+='<button class="btn del" data-a="del">Delete</button></div></div></div>';
   return h;
 }
+function pkCount(p){
+  var ids=p.ids||[],rec=0,miss=[];
+  ids.forEach(function(id){var r=S.returns.filter(function(x){return x.oid===id;})[0];if(r&&r.recv)rec++;else miss.push(r&&r.track?String(r.track).slice(-4):id.slice(-4));});
+  var exp=Math.max(ids.length,+p.exp||0);
+  return {exp:exp,got:rec,miss:miss,extra:Math.max(0,exp-ids.length)};
+}
 function renderPickup(){
-  var otpHtml=S.pk.otp?'<div class="otpbox"><span>OTP for the delivery handheld'+(S.pk.otpValid?' (valid through '+esc(S.pk.otpValid)+')':'')+'</span><b>'+esc(S.pk.otp)+'</b>'+((S.pk.otpList||[]).length>1?'<small>Earlier OTPs today: '+S.pk.otpList.slice(1).map(function(x){return esc(x.otp);}).join(', ')+'</small>':'')+'</div>':"";
-  var exp=S.pk.exp===""?null:+S.pk.exp,got=S.pk.got===""?null:+S.pk.got,h="";
-  if(exp!==null&&got!==null)h+=exp===got?'<p class="ok"><b>Parcel count matches ('+got+' of '+exp+').</b></p>':'<p class="bad"><b>Count mismatch: SMS says '+exp+', you received '+got+'.</b> Check before you enter the OTP on the handheld.</p>';
-  h=otpHtml+h;
-  var cs=S.pk.codes.split(",").map(function(x){return x.trim();}).filter(Boolean);
-  if(cs.length){
-    h+='<div class="meta">Tap each shipment as you receive it:</div><div class="acts">'+cs.map(function(c){return '<button type="button" class="btn'+(S.pk.seen[c]?" nx":"")+'" data-c="'+esc(c)+'">'+esc(c)+(S.pk.seen[c]?" \u2713":"")+'</button>';}).join("")+'</div>';
-    var miss=cs.filter(function(c){return !S.pk.seen[c];}).length;
-    h+='<p class="'+(miss?"bad":"ok")+'">'+(miss?miss+" shipment(s) not received yet.":"All listed shipments received.")+'</p>';
-  }
+  var p=S.pk,h="";
+  if(p.otp)h+='<div class="otpbox"><span>OTP for the delivery handheld'+(p.otpValid?' (valid through '+esc(p.otpValid)+')':'')+'</span><b>'+esc(p.otp)+'</b>'+((p.otpList||[]).length>1?'<small>Earlier OTPs today: '+p.otpList.slice(1).map(function(x){return esc(x.otp);}).join(', ')+'</small>':'')+'</div>';
+  var c=pkCount(p);
+  if(c.exp){
+    var ok=c.got>=c.exp;
+    h+='<p class="'+(ok?"ok":"bad")+'"><b>'+c.got+' of '+c.exp+' parcels received'+(ok?", count matches.":".")+'</b>'+(ok?"":" Not received yet: "+(c.miss.length?"ending "+c.miss.map(esc).join(", "):"")+(c.extra?(c.miss.length?" and ":"")+c.extra+" more not yet listed":"")+".")+'</p>';
+  }else h+='<p class="meta">No pickup expected today.</p>';
   h+='<div class="acts"><button type="button" class="btn" id="pReset">Start a new pickup</button></div>';
-  if(S.msg)h+='<p class="meta">'+esc(S.msg)+'</p>';
   $("pOut").innerHTML=h;
 }
 function renderReturns(){
@@ -717,37 +711,12 @@ $("rList").addEventListener("click",function(e){
   var c=e.target.closest(".task"),r=S.returns.filter(function(x){return x.id===c.dataset.rid;})[0];
   if(r){r.st=3;sv("vv-returns",S.returns);render();}
 });
-["p-exp","p-got","p-codes"].forEach(function(id,i){
-  $(id).addEventListener("input",function(){S.pk[["exp","got","codes"][i]]=this.value;savePk();renderPickup();});
-});
 $("pOut").addEventListener("click",function(e){
-  var c=e.target.dataset.c;
-  if(c){S.pk.seen[c]=!S.pk.seen[c];}
-  else if(e.target.id==="pReset"){var old=S.pk.ids||[],oo=(S.pk.otpList||[]).map(function(x){return x.otp;}).concat(S.pk.skipOtps||[]);S.pks[S.biz]=S.pk=blankPk();S.pk.skip=old.slice();S.pk.skipOtps=oo;S.msg="";$("p-text").value="";pkFill();}
+  if(e.target.id==="pReset"){var old=S.pk.ids||[],oo=(S.pk.otpList||[]).map(function(x){return x.otp;}).concat(S.pk.skipOtps||[]);S.pks[S.biz]=S.pk=blankPk();S.pk.skip=old.slice();S.pk.skipOtps=oo;S.msg="";pkFill();}
   else return;
   savePk();renderPickup();
 });
-function pkFill(){$("p-exp").value=S.pk.exp;$("p-got").value=S.pk.got;$("p-codes").value=S.pk.codes;}
-$("pRead").addEventListener("click",function(){
-  var t=$("p-text").value;
-  var res=parseReturns(t);
-  var om=t.match(/\bOTP\b[^\d\n]{0,25}(\d{4,8})\b/i);
-  if(om&&res.found){var vm=t.match(/valid\s+(?:through|till|until)\s+([0-9\/\-\.]+)/i);addOtp(S.pk,om[1],Date.now(),vm?vm[1]:"");}
-  if(!S.pk.ids)S.pk.ids=[];
-  res.ids.forEach(function(id){if(S.pk.ids.indexOf(id)<0)S.pk.ids.push(id);});
-  var cs=S.pk.codes?S.pk.codes.split(",").map(function(x){return x.trim();}).filter(Boolean):[];
-  var x,re=/(?:ending(?:\s+with|\s+in)?|last\s*4(?:\s*digits)?(?:\s*of)?(?:\s*(?:the\s*)?shipment(?:\s*id)?)?)\s*[:\-]?\s*(\d{4})\b|[X*]{3,}(\d{4})\b/gi;
-  while((x=re.exec(t))){var c=x[1]||x[2];if(cs.indexOf(c)<0)cs.push(c);}
-  res.codes.forEach(function(c){if(cs.indexOf(c)<0)cs.push(c);});
-  S.pk.codes=cs.join(", ");
-  var m=t.match(/returned\s+(\d+)\s+(?:of\s+your\s+)?(?:parcels?|packages?|shipments?)/i)||t.match(/(\d+)\s*(?:parcels?|packages?|shipments?|returns?|pickups?)/i);
-  if(S.pk.ids.length)S.pk.exp=String(Math.max(S.pk.ids.length,cs.length));
-  else if(m)S.pk.exp=m[1];
-  S.msg="Read this paste: "+res.found+" order ID(s), "+res.n+" new return(s) added. Pickup total so far: "+(S.pk.exp||"0")+" parcels, "+cs.length+" shipment code(s). Please check each one.";
-  if(!res.found)S.msg="No order ID was found in this text, so nothing was added. Amazon IDs look like 123-1234567-1234567 and Flipkart IDs start with OD. Paste the full email text.";
-  $("p-text").value="";
-  sv("vv-returns",S.returns);savePk();pkFill();render();
-});
+function pkFill(){}
 function gcfg(){try{return JSON.parse(localStorage.getItem("vv-gmail"))||{};}catch(e){return {};}}
 function gmSay(t){$("gmMsg").textContent=t;}
 var gmChanging=false;
@@ -773,7 +742,7 @@ function askData(){
     returns:S.returns.map(function(r){return {firm:f(r.biz),market:r.mkt,orderId:r.oid,trackingLast4:r.track?String(r.track).slice(-4):"",product:r.prod,qty:r.qty||1,reason:r.reason,received:!!r.recv,condition:r.res||"not opened",photosSaved:!!r.ev,claimBy:r.claimBy||"",claimFiled:!!r.filed,invoiceNo:r.inv||"",invoiceCancelled:!!r.invCx,closed:r.st===3};}),
     orders:S.orders.map(function(o){var c=cutOf(o);return {firm:f(o.biz),market:o.mkt,orderId:o.oid,product:o.prod,sku:o.sku||"",qty:o.qty||1,price:o.price||"",codAmount:o.cod||"",shippingService:o.ship||"",shipBy:o.by,scheduleByTimeIST:c[0]+":"+(c[1]<10?"0":"")+c[1],status:OST[o.st],invoiceNo:o.inv||"",awb:o.awb||""};}),
     tasks:S.tasks.map(function(t){return {firm:f(t.biz),title:t.title,type:t.type,due:t.due,done:!!t.done,party:t.party||"",amount:t.amount||"",note:t.note||""};}),
-    pickups:{janta:{expected:S.pks.janta.exp,received:S.pks.janta.got},vb:{expected:S.pks.vb.exp,received:S.pks.vb.got}}};
+    pickups:{janta:{expected:pkCount(S.pks.janta).exp,received:pkCount(S.pks.janta).got},vb:{expected:pkCount(S.pks.vb).exp,received:pkCount(S.pks.vb).got}}};
 }
 function askShow(){
   $("askLog").innerHTML=askHist.map(function(m){return '<div class="ab '+(m.r==="u"?"u":"a")+'">'+esc(m.t)+'</div>';}).join("");
@@ -793,10 +762,10 @@ function askSend(q){
 $("askGo").addEventListener("click",function(){askSend($("askIn").value);});
 $("askQuick").addEventListener("click",function(e){var q=e.target.dataset.q;if(q)askSend(q);});
 var gmBusy=false;
-function fetchReturns(){
+function fetchReturns(quiet){
   var c=gcfg();
   if(!c.url||!c.key){gmSay("Not connected yet. Open the Returns tab and paste your link and key.");return;}
-  if(gmBusy)return;gmBusy=true;gmSay("Fetching returns from email...");
+  if(gmBusy)return;gmBusy=true;if(!quiet)gmSay("Fetching returns from email...");
   fetch(c.url+(c.url.indexOf("?")<0?"?":"&")+"key="+encodeURIComponent(c.key),{cache:"no-store"})
   .then(function(r){return r.json();})
   .then(function(j){
@@ -836,13 +805,17 @@ function fetchReturns(){
     });
     S.returns.forEach(applyCutoff);
     sv("vv-returns",S.returns);savePk();
-    gmSay((added?added+" new return(s) added. ":"No new returns. ")+(addedO?addedO+" new order(s) added.":""));
+    var nw=new Date(),hm=("0"+nw.getHours()).slice(-2)+":"+("0"+nw.getMinutes()).slice(-2);
+    gmSay((added?added+" new return(s) added. ":"No new returns. ")+(addedO?addedO+" new order(s) added. ":"")+"Updated "+hm+", checks again by itself every minute.");
+    var ae=document.activeElement;
+    if(quiet&&ae&&/^(INPUT|SELECT|TEXTAREA)$/.test(ae.tagName)&&!added&&!addedO){pkFill();return;}
     pkFill();render();
   })
-  .catch(function(){gmBusy=false;gmSay("Could not reach the email link. Check your internet and the link.");});
+  .catch(function(){gmBusy=false;if(quiet)return;gmSay("Could not reach the email link. Check your internet and the link.");});
 }
-$("gmFetch").addEventListener("click",fetchReturns);
-document.addEventListener("visibilitychange",function(){if(!document.hidden)fetchReturns();});
+$("gmFetch").addEventListener("click",function(){fetchReturns();});
+document.addEventListener("visibilitychange",function(){if(!document.hidden)fetchReturns(true);});
+setInterval(function(){if(!document.hidden&&!S.pick&&!procTimer)fetchReturns(true);},60000);
 pkFill();
 load();document.getElementById("f-due").value=today();applyBiz();render();
 (function(){var c=gcfg();$("gm-url").value=c.url||"";$("gm-key").value=c.key||"";
