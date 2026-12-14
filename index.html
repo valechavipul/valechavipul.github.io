@@ -511,9 +511,9 @@ function prtBuild(list,mode){
         srcs.forEach(function(src,i){
           chain=chain.then(function(){return out.embedPdf(src,[0,1]);}).then(function(e){
             if(i%2===0)pg=out.addPage([595,842]);
-            var y=i%2===0?421:0;
-            pg.drawPage(e[0],{x:0,y:y,width:297.5,height:421});
-            pg.drawPage(e[1],{x:297.5,y:y,width:297.5,height:421});
+            var m=22,cw=297.5-2*m,sc2=cw/595,ch=842*sc2,y=(i%2===0?421:0)+(421-ch)/2;
+            pg.drawPage(e[0],{x:m,y:y,width:cw,height:ch});
+            pg.drawPage(e[1],{x:297.5+m,y:y,width:cw,height:ch});
           });
         });
       }
