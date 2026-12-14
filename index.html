@@ -496,13 +496,14 @@ function prtBuild(list,mode){
     return P.PDFDocument.create().then(function(out){
       var chain=Promise.resolve(),k;
       if(mode==="rec"){
-        var sc=595/842;
+        var M=14,sc=(595-2*M)/842,w=595*sc,h=842*sc,deg=P.degrees(90);
+        var put=function(pg,e,lx,ly){pg.drawPage(e,{x:595-ly,y:lx,width:w,height:h,rotate:deg});};
         srcs.forEach(function(src){
           chain=chain.then(function(){return out.embedPdf(src,[0,1]);}).then(function(e){
-            var pg=out.addPage([842,595]),w=595*sc,h=842*sc;
-            pg.drawPage(e[0],{x:(421-w)/2,y:0,width:w,height:h});
-            pg.drawPage(e[1],{x:421+(421-w)/2,y:0,width:w,height:h});
-            pg.drawLine({start:{x:421,y:10},end:{x:421,y:585},thickness:0.5,color:P.rgb(0.6,0.6,0.6),dashArray:[4,3]});
+            var pg=out.addPage([595,842]);
+            put(pg,e[0],(421-w)/2,M);
+            put(pg,e[1],421+(421-w)/2,M);
+            pg.drawLine({start:{x:585,y:421},end:{x:10,y:421},thickness:0.5,color:P.rgb(0.6,0.6,0.6),dashArray:[4,3]});
           });
         });
       }else{
