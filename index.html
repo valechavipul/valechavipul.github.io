@@ -58,6 +58,12 @@ h2 small{color:var(--mute);font-weight:400}
 details summary{cursor:pointer;font-weight:800;margin:22px 0 8px}
 .note{color:var(--mute);font-size:.82rem;margin-top:28px}
 .panel{background:var(--surface);border:1px solid var(--line);border-left:6px solid var(--accent);border-radius:6px;padding:14px;margin-bottom:16px}
+.gmbar{background:#e8f3ee;border:1px solid #b9d8c9;border-left:6px solid #2e7d32;border-radius:6px;padding:8px 12px;margin-bottom:12px}
+.gmbar .row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.gmbar .dot{width:9px;height:9px;border-radius:50%;background:#2e7d32;flex:none}
+.gmbar .btn{padding:4px 10px;min-height:0}
+.gmbar .gear{margin-left:auto;font-size:1.2rem;line-height:1;padding:2px 8px}
+.gmbar #gmMsg{margin:0;overflow:hidden;text-overflow:ellipsis}
 .otpbox{background:var(--ink);color:var(--bg);border-radius:6px;padding:12px 14px;margin:12px 0}
 .otpbox span{display:block;font-size:.85rem;opacity:.85}
 .otpbox b{display:block;font-size:2.2rem;letter-spacing:.18em;font-weight:800;line-height:1.2}
@@ -141,10 +147,10 @@ details summary{cursor:pointer;font-weight:800;margin:22px 0 8px}
   </section>
 </div>
 <div id="v-returns" hidden>
-  <section class="panel" id="gmPanel">
-    <div class="acts" id="gmDone" style="margin:0;align-items:center"><span class="meta" style="margin:0">Email linked</span><button class="btn" id="gmFetch" type="button">Refresh</button><button class="btn" id="gmChange" type="button">Change link</button></div>
-    <p class="meta" id="gmMsg"></p>
-    <div id="gmSetup">
+  <section class="gmbar" id="gmPanel">
+    <div class="row" id="gmDone"><span class="dot"></span><b style="font-size:.9rem">Email linked</b><button class="btn" id="gmFetch" type="button">Refresh</button><span class="meta" id="gmMsg" style="margin:0"></span><button class="btn gear" id="gmChange" type="button" aria-label="Email link settings" title="Settings">&#9881;</button></div>
+    <div id="gmSetup" style="margin-top:10px">
+      <p class="meta" id="gmNote"></p>
       <h2 style="margin-top:0">Connect your email</h2>
       <label for="gm-url">Link from the Google script</label>
       <input id="gm-url" placeholder="https://script.google.com/macros/s/.../exec" autocomplete="off">
@@ -663,19 +669,19 @@ function rCard(r,n){
   h+='<button class="btn del" data-a="del">Delete</button></div></div></div>';
   return h;
 }
-function pkCount(p){
-  var ids=p.ids||[],rec=0,miss=[];
-  ids.forEach(function(id){var r=S.returns.filter(function(x){return x.oid===id;})[0];if(r&&r.recv)rec++;else miss.push(r&&r.track?String(r.track).slice(-4):id.slice(-4));});
-  var exp=Math.max(ids.length,+p.exp||0);
-  return {exp:exp,got:rec,miss:miss,extra:Math.max(0,exp-ids.length)};
-}
+var otpUntil=0,otpTm=null;
 function renderPickup(){
   var p=S.pk,h="";
-  if(p.otp)h+='<div class="otpbox"><span>OTP for the delivery handheld'+(p.otpValid?' (valid through '+esc(p.otpValid)+')':'')+'</span><b>'+esc(p.otp)+'</b>'+((p.otpList||[]).length>1?'<small>Earlier OTPs today: '+p.otpList.slice(1).map(function(x){return esc(x.otp);}).join(', ')+'</small>':'')+'</div>';
-  var c=pkCount(p);
-  if(c.exp){
-    var ok=c.got>=c.exp;
-    h+='<p class="'+(ok?"ok":"bad")+'"><b>'+c.got+' of '+c.exp+' parcels received'+(ok?", count matches.":".")+'</b>'+(ok?"":" Not received yet: "+(c.miss.length?"ending "+c.miss.map(esc).join(", "):"")+(c.extra?(c.miss.length?" and ":"")+c.extra+" more not yet listed":"")+".")+'</p>';
+  var cs=(p.codes||"").split(",").map(function(x){return x.trim();}).filter(Boolean);
+  var miss=cs.filter(function(c){return !p.seen[c];}).length;
+  var all=cs.length>0&&!miss,otpOn=all||Date.now()<otpUntil;
+  if(p.otp){
+    if(otpOn)h+='<div class="otpbox"><span>OTP for the delivery handheld'+(p.otpValid?' (valid through '+esc(p.otpValid)+')':'')+'</span><b>'+esc(p.otp)+'</b>'+((p.otpList||[]).length>1?'<small>Earlier OTPs today: '+p.otpList.slice(1).map(function(x){return esc(x.otp);}).join(', ')+'</small>':'')+'</div>';
+    else h+='<div class="acts"><button type="button" class="btn" id="otpShow">Show OTP</button></div>';
+  }
+  if(cs.length){
+    h+='<div class="meta">Tap each shipment as you receive it:</div><div class="acts">'+cs.map(function(c){return '<button type="button" class="btn'+(p.seen[c]?" nx":"")+'" data-c="'+esc(c)+'">'+esc(c)+(p.seen[c]?" \u2713":"")+'</button>';}).join("")+'</div>';
+    h+='<p class="'+(miss?"bad":"ok")+'"><b>'+(cs.length-miss)+' of '+cs.length+' parcels received'+(miss?". Not received yet: "+cs.filter(function(c){return !p.seen[c];}).join(", ")+".":", count matches.")+'</b></p>';
   }else h+='<p class="meta">No pickup expected today.</p>';
   h+='<div class="acts"><button type="button" class="btn" id="pReset">Start a new pickup</button></div>';
   $("pOut").innerHTML=h;
@@ -712,13 +718,16 @@ $("rList").addEventListener("click",function(e){
   if(r){r.st=3;sv("vv-returns",S.returns);render();}
 });
 $("pOut").addEventListener("click",function(e){
-  if(e.target.id==="pReset"){var old=S.pk.ids||[],oo=(S.pk.otpList||[]).map(function(x){return x.otp;}).concat(S.pk.skipOtps||[]);S.pks[S.biz]=S.pk=blankPk();S.pk.skip=old.slice();S.pk.skipOtps=oo;S.msg="";pkFill();}
+  var c=e.target.dataset.c;
+  if(c){S.pk.seen[c]=!S.pk.seen[c];}
+  else if(e.target.id==="otpShow"){otpUntil=Date.now()+30000;clearTimeout(otpTm);otpTm=setTimeout(renderPickup,30100);}
+  else if(e.target.id==="pReset"){var old=S.pk.ids||[],oo=(S.pk.otpList||[]).map(function(x){return x.otp;}).concat(S.pk.skipOtps||[]);S.pks[S.biz]=S.pk=blankPk();S.pk.skip=old.slice();S.pk.skipOtps=oo;S.msg="";pkFill();}
   else return;
   savePk();renderPickup();
 });
 function pkFill(){}
 function gcfg(){try{return JSON.parse(localStorage.getItem("vv-gmail"))||{};}catch(e){return {};}}
-function gmSay(t){$("gmMsg").textContent=t;}
+function gmSay(t){$("gmMsg").textContent=t;$("gmNote").textContent=t;}
 var gmChanging=false;
 function gmShow(){
   var c=gcfg(),ok=!!(c.url&&c.key);
@@ -742,7 +751,7 @@ function askData(){
     returns:S.returns.map(function(r){return {firm:f(r.biz),market:r.mkt,orderId:r.oid,trackingLast4:r.track?String(r.track).slice(-4):"",product:r.prod,qty:r.qty||1,reason:r.reason,received:!!r.recv,condition:r.res||"not opened",photosSaved:!!r.ev,claimBy:r.claimBy||"",claimFiled:!!r.filed,invoiceNo:r.inv||"",invoiceCancelled:!!r.invCx,closed:r.st===3};}),
     orders:S.orders.map(function(o){var c=cutOf(o);return {firm:f(o.biz),market:o.mkt,orderId:o.oid,product:o.prod,sku:o.sku||"",qty:o.qty||1,price:o.price||"",codAmount:o.cod||"",shippingService:o.ship||"",shipBy:o.by,scheduleByTimeIST:c[0]+":"+(c[1]<10?"0":"")+c[1],status:OST[o.st],invoiceNo:o.inv||"",awb:o.awb||""};}),
     tasks:S.tasks.map(function(t){return {firm:f(t.biz),title:t.title,type:t.type,due:t.due,done:!!t.done,party:t.party||"",amount:t.amount||"",note:t.note||""};}),
-    pickups:{janta:{expected:pkCount(S.pks.janta).exp,received:pkCount(S.pks.janta).got},vb:{expected:pkCount(S.pks.vb).exp,received:pkCount(S.pks.vb).got}}};
+    pickups:{janta:{expected:S.pks.janta.exp,received:Object.keys(S.pks.janta.seen||{}).filter(function(k){return S.pks.janta.seen[k];}).length},vb:{expected:S.pks.vb.exp,received:Object.keys(S.pks.vb.seen||{}).filter(function(k){return S.pks.vb.seen[k];}).length}}};
 }
 function askShow(){
   $("askLog").innerHTML=askHist.map(function(m){return '<div class="ab '+(m.r==="u"?"u":"a")+'">'+esc(m.t)+'</div>';}).join("");
@@ -765,7 +774,7 @@ var gmBusy=false;
 function fetchReturns(quiet){
   var c=gcfg();
   if(!c.url||!c.key){gmSay("Not connected yet. Open the Returns tab and paste your link and key.");return;}
-  if(gmBusy)return;gmBusy=true;if(!quiet)gmSay("Fetching returns from email...");
+  if(gmBusy)return;gmBusy=true;if(!quiet)gmSay("Updating...");
   fetch(c.url+(c.url.indexOf("?")<0?"?":"&")+"key="+encodeURIComponent(c.key),{cache:"no-store"})
   .then(function(r){return r.json();})
   .then(function(j){
@@ -805,8 +814,8 @@ function fetchReturns(quiet){
     });
     S.returns.forEach(applyCutoff);
     sv("vv-returns",S.returns);savePk();
-    var nw=new Date(),hm=("0"+nw.getHours()).slice(-2)+":"+("0"+nw.getMinutes()).slice(-2);
-    gmSay((added?added+" new return(s) added. ":"No new returns. ")+(addedO?addedO+" new order(s) added. ":"")+"Updated "+hm+", checks again by itself every minute.");
+    var nw=new Date(),hh=nw.getHours(),hm=(hh%12||12)+":"+("0"+nw.getMinutes()).slice(-2)+" "+(hh<12?"am":"pm");
+    gmSay("Updated "+hm);
     var ae=document.activeElement;
     if(quiet&&ae&&/^(INPUT|SELECT|TEXTAREA)$/.test(ae.tagName)&&!added&&!addedO){pkFill();return;}
     pkFill();render();
