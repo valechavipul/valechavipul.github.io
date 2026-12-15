@@ -919,7 +919,7 @@ function fetchReturns(quiet){
   var c=gcfg();
   if(!c.url||!c.key){gmSay("Not connected yet. Open the Returns tab and paste your link and key.");return;}
   if(gmBusy)return;gmBusy=true;if(!quiet)gmSay("Updating...");
-  fetch(c.url+(c.url.indexOf("?")<0?"?":"&")+"key="+encodeURIComponent(c.key),{cache:"no-store"})
+  fetch(c.url+(c.url.indexOf("?")<0?"?":"&")+"key="+encodeURIComponent(c.key)+(quiet?"":"&force=1"),{cache:"no-store"})
   .then(function(r){return r.json();})
   .then(function(j){
     gmBusy=false;
@@ -974,7 +974,7 @@ function fetchReturns(quiet){
 }
 $("gmFetch").addEventListener("click",function(){fetchReturns();});
 document.addEventListener("visibilitychange",function(){if(!document.hidden)fetchReturns(true);});
-setInterval(function(){if(!document.hidden&&!S.pick&&!procTimer)fetchReturns(true);},60000);
+setInterval(function(){if(!document.hidden&&!S.pick&&!procTimer)fetchReturns(true);},180000);
 pkFill();
 load();document.getElementById("f-due").value=today();applyBiz();render();
 (function(){var c=gcfg();$("gm-url").value=c.url||"";$("gm-key").value=c.key||"";
