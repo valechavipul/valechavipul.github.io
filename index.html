@@ -797,8 +797,10 @@ function fetchReturns(quiet){
     gmBusy=false;
     if(!j||!j.ok){gmSay("The email link replied: "+(j&&j.error?j.error:"unknown error"));return;}
     var added=0,td=today();
+    var rn=S.returns.length;S.returns=S.returns.filter(function(r){return r.track||!/^\s*<?https?:/.test(r.prod||"");});if(S.returns.length!==rn)sv("vv-returns",S.returns);
     (j.items||[]).forEach(function(it){
       var biz=it.biz==="vb"?"vb":"janta";
+      if(!it.track&&/^\s*<?https?:/.test(it.prod||""))return;
       if(!S.returns.some(function(r){return r.oid===it.oid;})){
         S.returns.push({id:uid(),mkt:it.mkt||"Amazon",biz:biz,oid:it.oid,track:it.track||"",prod:it.prod||"",qty:it.qty||1,reason:it.reason||"Other",claimBy:"",filed:false,st:0,recv:false,inv:"",res:"",ev:false,invCx:false,d:it.date||td});
         added++;
