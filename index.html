@@ -195,18 +195,6 @@ details summary{cursor:pointer;font-weight:800;margin:22px 0 8px}
     <div id="pOut"></div>
   </section>
   <div id="gst"></div>
-  <button class="add" id="rAdd">Add a return</button>
-  <form id="rForm" autocomplete="off">
-    <div class="grid">
-      <div><label for="r-mkt">Marketplace</label><select id="r-mkt"><option>Amazon</option><option>Flipkart</option></select></div>
-      <div><label for="r-biz">Firm</label><select id="r-biz"><option value="janta">Janta Machinery Store</option><option value="vb">VB Enterprises</option></select></div>
-      <div><label for="r-id">Order or return ID</label><input id="r-id" required></div>
-      <div><label for="r-reason">Reason</label><select id="r-reason"><option>Customer changed mind</option><option>Damaged</option><option>Wrong item</option><option>Not as described</option><option>Other</option></select></div>
-      <div class="full"><label for="r-prod">Product</label><input id="r-prod" required></div>
-      <div class="full"><label for="r-claim">Last date to file a claim (optional)</label><input id="r-claim" type="date"></div>
-    </div>
-    <button class="save" type="submit">Save return</button>
-  </form>
   <div id="rList"></div>
 </div>
 
@@ -600,12 +588,6 @@ function openForm(fid,bid,did,dval){
   $(bid).value=S.biz!=="all"?S.biz:"janta";
   if(did&&!$(did).value)$(did).value=dval;
 }
-$("rAdd").addEventListener("click",function(){openForm("rForm","r-biz",null,null);});
-$("rForm").addEventListener("submit",function(e){
-  e.preventDefault();
-  S.returns.push({id:uid(),mkt:$("r-mkt").value,biz:$("r-biz").value,oid:$("r-id").value.trim(),prod:$("r-prod").value.trim(),reason:$("r-reason").value,claimBy:$("r-claim").value,filed:false,st:0,d:today()});
-  sv("vv-returns",S.returns);this.reset();this.classList.remove("open");render();
-});
 $("oList").addEventListener("click",function(e){
   var a=e.target.dataset.a,c=e.target.closest(".task");if(!a||!c)return;
   var o=S.orders.filter(function(x){return x.id===c.dataset.oid;})[0];if(!o)return;
@@ -640,7 +622,7 @@ function gstSoon(){var n=new Date();return new Date(n.getFullYear(),n.getMonth()
 function opt(list,sel){return list.map(function(o){var v=o[0],l=o[1];return '<option value="'+v+'"'+(v===sel?" selected":"")+'>'+l+'</option>';}).join("");}
 var BOPT=[["janta","Janta Machinery Store"],["vb","VB Enterprises"]];
 var ROPT=["Customer changed mind","Damaged","Wrong item","Not as described","Rejected","Amazon CS","Other"].map(function(x){return [x,x];});
-var COPT=[["","Choose result"],["ok","OK"],["damaged","Damaged"],["wrong","Wrong item"],["incomplete","Incomplete (items missing)"]];
+var COPT=[["","Choose result"],["ok","OK"],["damaged","Damaged"],["wrong","Wrong item"],["incomplete","Incomplete (items missing)"],["past","Checked earlier, condition to add later"]];
 function isBad(r){return r.res==="damaged"||r.res==="wrong"||r.res==="incomplete";}
 function autoClose(r){if(r.st<3&&r.recv&&r.chk&&r.ev&&r.res&&r.invCx&&(!isBad(r)||r.filed))r.st=3;}
 function pkTap(r,on){var p=S.pks[r.biz];if(!p||!r.track)return;var c=String(r.track).slice(-4);if((p.ids||[]).indexOf(r.oid)<0)return;if(!p.seen)p.seen={};var others=S.returns.filter(function(x){return x!==r&&x.biz===r.biz&&(p.ids||[]).indexOf(x.oid)>-1&&String(x.track||"").slice(-4)===c&&x.recv;}).length;if(on)p.seen[c]=true;else if(!others)p.seen[c]=false;savePk();}
@@ -678,7 +660,7 @@ function parseReturns(t){
 
 var CUT="2026-12-13";
 function isChk(r){return !!r.chk;}
-function applyCutoff(r){if(r.d&&r.d<=CUT&&!r.cutDone){r.cutDone=true;r.recv=true;r.chk=true;}}
+function applyCutoff(r){if(r.d&&r.d<=CUT&&!r.cutDone){r.cutDone=true;r.recv=true;r.chk=true;}if(r.d&&r.d<="2026-12-12"&&!r.cut2){r.cut2=true;if(r.st<3){r.recv=true;r.chk=true;r.ev=true;if(!r.res)r.res="past";}}}
 S.returns.forEach(applyCutoff);S.returns.forEach(function(r){if(r.res&&!r.chk)r.chk=true;});
 function pkey(p){return String(p||"").toLowerCase().replace(/\s+/g," ").trim().slice(0,80);}
 function pimgBuild(){var m;try{m=JSON.parse(localStorage.getItem("vv-pimg")||"{}");}catch(e){m={};}var c=false;S.orders.forEach(function(o){var u=o.sku&&S.img[o.sku];if(u&&o.prod&&m[pkey(o.prod)]!==u){m[pkey(o.prod)]=u;c=true;}});if(c){try{localStorage.setItem("vv-pimg",JSON.stringify(m));}catch(e){}}return m;}
@@ -714,10 +696,9 @@ function rCard(r,n){
     h+='<div class="grid"><div><label>Result</label><select data-f="res">'+opt(COPT,r.res||"")+'</select></div>';
     if(bad)h+='<div><label>Last date to file claim</label><input type="date" data-f="claimBy" value="'+esc(r.claimBy)+'"></div>';
     h+='</div><label class="ck"><input type="checkbox" data-f="invCx"'+(r.invCx?" checked":"")+'> Invoice cancelled in Busy or Petpooja</label><div class="acts">';
-    if(r.st<3)h+='<button class="btn" data-a="unrecv">Not received after all</button>';
   }
   if(bad&&!r.filed)h+='<button class="btn" data-a="claim">Claim filed</button>';
-  h+='<button class="btn del" data-a="del">Delete</button></div></div></div>';
+  h+='</div></div></div>';
   return h;
 }
 var otpUntil=0,otpTm=null;
@@ -736,7 +717,7 @@ function renderPickup(){
     h+='<div class="meta">Tap each shipment as you receive it:</div><div class="acts">'+cs.map(function(c){return '<button type="button" class="btn'+(p.seen[c]?" nx":"")+'" data-c="'+esc(c)+'">'+esc(c)+(p.seen[c]?" \u2713":"")+'</button>';}).join("")+'</div>';
     h+='<p class="'+(miss?"bad":"ok")+'"><b>'+(cs.length-miss)+' of '+cs.length+' parcels received'+(miss?". Not received yet: "+cs.filter(function(c){return !p.seen[c];}).join(", ")+".":", count matches.")+'</b></p>';
   }else h+='<p class="meta">No pickup expected today.</p>';
-  h+='<div class="acts"><button type="button" class="btn" id="pReset">Start a new pickup</button></div>';
+  if(S.returns.some(function(r){return r.biz===S.biz&&!r.recv&&r.st<3;}))h+='<div class="acts"><button type="button" class="btn nx" id="pReset">Mark received</button></div>';
   $("pOut").innerHTML=h;
 }
 var INVSEED={"171-9156540-1117952":"IN-905","403-0144885-3573909":"IN-914","405-9983391-1155569":"IN-962","407-2748868-1927562":"IN-997","405-4834918-4156324":"IN-975","406-4894019-9941923":"IN-923","408-4981236-1135528":"IN-105"};
