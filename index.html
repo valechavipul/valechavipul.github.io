@@ -89,7 +89,7 @@ details summary{cursor:pointer;font-weight:800;margin:22px 0 8px}
 .prow input{width:26px;height:26px;flex:none;margin-top:2px}
 .prow .pt{color:var(--ink);font-weight:700;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .prow .pm{margin-top:6px;font-size:.9rem;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
-.prow .pm b{letter-spacing:.02em}
+.prow .ids{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;margin-top:6px;font-size:.9rem}.prow .ids span{color:var(--mute);font-size:.8rem;align-self:center}.prow .ids b{letter-spacing:.02em;word-break:break-all}
 .prow .pi,.prow .pf,.prow .pd,.prow .pp{border:1px solid var(--line);border-radius:4px;padding:1px 7px;font-size:.82rem;font-weight:700}
 .prow .pi{background:#e1edf9;color:#1b2630;border-color:#b9d3ec}.prow .pf{background:var(--ink);color:var(--bg)}.prow .pp{background:#fbeedd;color:#1b2630;border-color:#e8c9a3}
 .rg{--gc:#888;--gb:#eee}.rg.rw{--gc:#d9822b;--gb:#fbeedd}.rg.ru{--gc:#2f6fb0;--gb:#e1edf9}.rg.rc{--gc:#2e7d4f;--gb:#dff0e6}
@@ -477,7 +477,7 @@ function prtPanel(msg,links){
   var h='<section class="panel"><h2 style="margin-top:0">Print labels</h2>';
   if(!l.length)h+='<p class="meta">No saved labels yet. After Claude books an order, its label and invoice are saved here.</p>';
   else{
-    h+='<p class="meta">Tick the orders to print. '+n+' selected.</p>'+l.map(function(o,i){return '<label class="prow'+(prtSel[o.id]?" on":"")+'"><input type="checkbox" data-ps="'+esc(o.id)+'"'+(prtSel[o.id]?" checked":"")+'><div class="pb"><div class="pt"><span class="num">'+(i+1)+'.</span> '+esc(o.prod)+'</div><div class="pm"><b>'+esc(o.oid)+'</b>'+(o.inv?' <span class="pi">'+esc(o.inv)+'</span>':'')+' <span class="pf">'+esc(BIZ[o.biz]||o.biz)+'</span>'+(o.by?' <span class="pd">ship by '+esc(nice(o.by))+'</span>':'')+(o.prt?' <span class="pp">printed before</span>':'')+'</div></div></label>';}).join("");
+    h+='<p class="meta">Tick the orders to print. '+n+' selected.</p>'+l.map(function(o,i){return '<label class="prow'+(prtSel[o.id]?" on":"")+'"><input type="checkbox" data-ps="'+esc(o.id)+'"'+(prtSel[o.id]?" checked":"")+'><div class="pb"><div class="pt"><span class="num">'+(i+1)+'.</span> '+esc(o.prod)+'</div><div class="ids"><span>Order</span><b>'+esc(o.oid)+'</b><span>Tracking</span><b>'+(o.awb?esc(o.awb):"not captured")+'</b><span>Invoice</span><b>'+(o.inv?esc(o.inv):"not captured")+'</b></div><div class="pm"><span class="pf">'+esc(BIZ[o.biz]||o.biz)+'</span>'+(o.by?' <span class="pd">ship by '+esc(nice(o.by))+'</span>':'')+(o.prt?' <span class="pp">printed before</span>':'')+'</div></div></div></label>';}).join("");
     h+='<div class="acts"><button type="button" class="btn nx" data-pr="rec"'+(n?"":" disabled")+'>Record file (A4)</button><button type="button" class="btn nx" data-pr="stk"'+(n?"":" disabled")+'>Sticker sheet (4 per page)</button><button type="button" class="btn" data-pr="all">Select all</button><button type="button" class="btn" data-pr="new">Not printed yet</button></div>';
   }
   if(msg)h+='<p class="meta" id="prtMsg">'+msg+'</p>';
