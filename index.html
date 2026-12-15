@@ -784,6 +784,8 @@ function askSend(q){
 $("askGo").addEventListener("click",function(){askSend($("askIn").value);});
 $("askQuick").addEventListener("click",function(e){var q=e.target.dataset.q;if(q)askSend(q);});
 var gmBusy=false;
+var OCUT="2026-12-14";
+function oOld(it){if(it.shipBy)return it.shipBy<OCUT;var d=new Date(it.ts||Date.now()),t=d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2);return t<OCUT;}
 function fetchReturns(quiet){
   var c=gcfg();
   if(!c.url||!c.key){gmSay("Not connected yet. Open the Returns tab and paste your link and key.");return;}
@@ -809,14 +811,17 @@ function fetchReturns(quiet){
         p.codes=cs.join(", ");p.exp=String(Math.max(p.ids.length,cs.length));
       }
     });
-    var addedO=0;
+    var addedO=0,oldO={};
     (j.orders||[]).forEach(function(it){
+      if(oOld(it)){oldO[it.oid]=1;return;}
       if(S.orders.some(function(x){return x.oid===it.oid;}))return;
       S.orders.push({id:uid(),mkt:"Amazon",biz:it.biz==="vb"?"vb":"janta",oid:it.oid,prod:it.prod||"",by:it.shipBy||td,awb:"",st:(it.shipBy&&it.shipBy<td?2:0),sku:it.sku||"",qty:it.qty||1,price:it.price||"",cod:it.cod||"",ship:it.shipUsing||"",inv:""});
       addedO++;
     });
-    if(addedO)sv("vv-orders",S.orders);
     if(j.docs)setDocs(j.docs);
+    var n0=S.orders.length;
+    S.orders=S.orders.filter(function(o){return hasDoc(o)||(!oldO[o.oid]&&(o.by||"9")>=OCUT);});
+    if(addedO||S.orders.length!==n0)sv("vv-orders",S.orders);
     mergeRes(j.res);
     if(j.req&&(j.req.status==="waiting"||j.req.status==="working")&&!procTimer&&!S.pick){procReq=j.req;procRes=j.res||{};procShow();procTimer=setInterval(procPoll,10000);}
     (j.otps||[]).forEach(function(o){
