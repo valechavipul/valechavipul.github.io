@@ -84,6 +84,11 @@ details summary{cursor:pointer;font-weight:800;margin:22px 0 8px}
 @media (max-width:480px){.grid{grid-template-columns:1fr}}
 .steps{display:flex;align-items:flex-start;margin:10px 0 8px}.stp{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:52px;font-size:11px;color:var(--mute)}.stp i{width:20px;height:20px;border-radius:50%;box-sizing:border-box;border:2px solid var(--line);display:flex;align-items:center;justify-content:center;font-style:normal;font-size:12px;line-height:1;color:#fff}.stp.d i{background:var(--ok);border-color:var(--ok)}.stp.c i{border-color:var(--steel)}.stp.c{color:var(--ink);font-weight:600}.stl{flex:1;height:2px;background:var(--line);margin-top:9px}.stl.d{background:var(--ok)}
 .ab{padding:9px 11px;border-radius:8px;margin:0 0 8px;white-space:pre-wrap;line-height:1.45}.ab.u{background:var(--accent);color:var(--accent-ink);margin-left:24px}.ab.a{background:var(--bg);border:1px solid var(--line);margin-right:24px}
+.rg{--gc:#888;--gb:#eee}.rg.rw{--gc:#d9822b;--gb:#fbeedd}.rg.ru{--gc:#2f6fb0;--gb:#e1edf9}.rg.rc{--gc:#2e7d4f;--gb:#dff0e6}
+.rg>summary{background:var(--gb);border-left:8px solid var(--gc);border-radius:6px;padding:12px 12px;color:#1b2630}
+.rg .task{border-left:6px solid var(--gc)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .rg.rw{--gb:#3a2a18}:root:not([data-theme="light"]) .rg.ru{--gb:#172b3f}:root:not([data-theme="light"]) .rg.rc{--gb:#16301f}:root:not([data-theme="light"]) .rg>summary{color:#e8edf1}}
+:root[data-theme="dark"] .rg.rw{--gb:#3a2a18}:root[data-theme="dark"] .rg.ru{--gb:#172b3f}:root[data-theme="dark"] .rg.rc{--gb:#16301f}:root[data-theme="dark"] .rg>summary{color:#e8edf1}
 .dg{margin:0 0 10px}.dg>summary{font-weight:800;font-size:1.02rem;padding:10px 4px;cursor:pointer}.dg>summary small{color:var(--mute);font-weight:600}.num{display:inline-block;min-width:1.6em;color:var(--mute);font-weight:800}
 </style>
 </head>
@@ -705,10 +710,10 @@ function renderReturns(){
   var td=today(),h="";
   var tr=op.filter(function(r){return !r.recv;}),ru=op.filter(function(r){return r.recv&&!isChk(r);}),rc=op.filter(function(r){return r.recv&&isChk(r);});
   var gd=function(arr,pre){return dateGroups(arr,function(r){return r.d;},rCard,pre,true,function(k){return k===td?"Today":"";},function(k){return k===td||k==="Earlier";});};
-  var sec=function(title,arr,pre,open){return arr.length?'<details class="dg" data-g="'+pre+'"'+(((pre in S.gopen)?S.gopen[pre]:open)?" open":"")+'><summary>'+title+' <small>('+arr.length+')</small></summary>'+gd(arr,pre+"-")+'</details>':"";};
-  h+=sec("Return initiated, not received yet",tr,"rg-wait",true);
-  h+=sec("Return received, unchecked",ru,"rg-unchk",true);
-  h+=sec("Return received, checked",rc,"rg-chk",rc.some(function(r){return !r.cutDone;}));
+  var sec=function(title,arr,pre,open){return arr.length?'<details class="dg rg '+({"rg-wait":"rw","rg-unchk":"ru","rg-chk":"rc"}[pre]||"")+'" data-g="'+pre+'"'+(((pre in S.gopen)?S.gopen[pre]:open)?" open":"")+'><summary>'+title+' <small>('+arr.length+')</small></summary>'+gd(arr,pre+"-")+'</details>':"";};
+  h+=sec("\u25CF On the way, not received yet",tr,"rg-wait",true);
+  h+=sec("\u25CF Received, to open and check",ru,"rg-unchk",true);
+  h+=sec("\u25CF Received and checked",rc,"rg-chk",rc.some(function(r){return !r.cutDone;}));
   if(!op.length)h='<div class="empty">No open returns. They appear here by themselves from your email.</div>';
   var dn=l.filter(function(r){return r.st===3;}).slice(-10);
   if(dn.length)h+='<details><summary>Closed ('+dn.length+')</summary>'+dn.map(function(r){return rCard(r);}).join("")+'</details>';
