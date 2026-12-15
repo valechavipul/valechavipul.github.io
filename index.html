@@ -585,7 +585,8 @@ $("rList").addEventListener("click",function(e){
   var a=e.target.dataset.a,c=e.target.closest(".task");if(!a||!c)return;
   var r=S.returns.filter(function(x){return x.id===c.dataset.rid;})[0];if(!r)return;
   if(a==="next"&&r.st<3)r.st++;
-  else if(a==="claim")r.filed=true;
+  else if(a==="claim"){r.filed=true;autoClose(r);}
+  else if(a==="unrecv"){r.recv=false;pkTap(r,false);}
   else if(a==="del")S.returns=S.returns.filter(function(x){return x!==r;});
   sv("vv-returns",S.returns);render();
 });
@@ -606,7 +607,10 @@ function gstSoon(){var n=new Date();return new Date(n.getFullYear(),n.getMonth()
 function opt(list,sel){return list.map(function(o){var v=o[0],l=o[1];return '<option value="'+v+'"'+(v===sel?" selected":"")+'>'+l+'</option>';}).join("");}
 var BOPT=[["janta","Janta Machinery Store"],["vb","VB Enterprises"]];
 var ROPT=["Customer changed mind","Damaged","Wrong item","Not as described","Rejected","Amazon CS","Other"].map(function(x){return [x,x];});
-var COPT=[["","Not opened yet"],["ok","OK"],["damaged","Damaged"],["wrong","Wrong item"]];
+var COPT=[["","Choose result"],["ok","OK"],["damaged","Damaged"],["wrong","Wrong item"],["incomplete","Incomplete (items missing)"]];
+function isBad(r){return r.res==="damaged"||r.res==="wrong"||r.res==="incomplete";}
+function autoClose(r){if(r.st<3&&r.recv&&r.chk&&r.ev&&r.res&&r.invCx&&(!isBad(r)||r.filed))r.st=3;}
+function pkTap(r,on){var p=S.pks[r.biz];if(!p||!r.track)return;var c=String(r.track).slice(-4);if((p.ids||[]).indexOf(r.oid)<0)return;if(!p.seen)p.seen={};var others=S.returns.filter(function(x){return x!==r&&x.biz===r.biz&&(p.ids||[]).indexOf(x.oid)>-1&&String(x.track||"").slice(-4)===c&&x.recv;}).length;if(on)p.seen[c]=true;else if(!others)p.seen[c]=false;savePk();}
 
 function parseReturns(t){
   var re=/\b\d{3}-\d{7}-\d{7}\b|\bOD\d{12,20}\b/g,m,hits=[],added=0,codes=[];
@@ -640,31 +644,35 @@ function parseReturns(t){
 }
 
 var CUT="2026-12-13";
-function isChk(r){return !!(r.res||r.chk);}
+function isChk(r){return !!r.chk;}
 function applyCutoff(r){if(r.d&&r.d<=CUT&&!r.cutDone){r.cutDone=true;r.recv=true;r.chk=true;}}
-S.returns.forEach(applyCutoff);
+S.returns.forEach(applyCutoff);S.returns.forEach(function(r){if(r.res&&!r.chk)r.chk=true;});
 function rCard(r,n){
   var d=r.claimBy?Math.round((new Date(r.claimBy)-new Date(today()))/864e5):null;
-  var bad=r.res==="damaged"||r.res==="wrong";
+  var bad=isBad(r);
   var need=bad&&!r.filed&&r.claimBy;
   var late=(need&&d<=3)||(r.recv&&!r.invCx&&gstSoon());
   var h='<div class="task'+(late?" late":"")+(r.st===3?" done":"")+'" data-rid="'+r.id+'"><div class="body"><div class="t">'+(n?'<span class="num">'+n+'.</span> ':"")+esc(r.prod||"Product not read, please add")+'</div>';
   h+='<div class="meta">'+esc(r.mkt)+" ID "+esc(r.oid)+(r.track?", tracking ending "+esc(r.track.slice(-4)):"")+(r.qty>1?", qty "+esc(r.qty):"")+'</div>';
-  h+=chip(r.recv?"Received":"Not received yet")+(r.res?chip(COPT.filter(function(o){return o[0]===r.res;})[0][1],bad?"bad":""):"");
+  h+=chip(r.recv?"Received":"Not received yet")+(r.res?chip((COPT.filter(function(o){return o[0]===r.res;})[0]||["",r.res])[1],bad?"bad":""):"");
   if(r.recv&&!r.invCx)h+=chip("Invoice not cancelled","bad");
   if(r.filed)h+=chip("Claim filed");
   else if(need)h+=chip(d<0?"Claim deadline passed":"File claim by "+nice(r.claimBy),d<=3?"bad":"");
-  var stp=bad?[["Received",r.recv],["Photos",r.ev],["Claim",r.filed],["Invoice",r.invCx]]:[["Received",r.recv],["Checked",!!r.res],["Invoice",r.invCx]];
+  var stp=r.recv?[["Received",1],["Checked",r.chk],["Photos",r.ev],["Result",!!r.res],["Invoice",r.invCx]].concat(bad?[["Claim",r.filed]]:[]):[["Received",0]];
   var cur=-1;stp.forEach(function(x,k){if(cur<0&&!x[1])cur=k;});
   h+='<div class="steps">'+stp.map(function(x,k){return (k?'<span class="stl'+(x[1]||stp[k-1][1]&&x[1]?" d":"")+(stp[k-1][1]?" d":"")+'"></span>':"")+'<div class="stp'+(x[1]?" d":(k===cur?" c":""))+'"><i>'+(x[1]?"\u2713":"")+'</i>'+x[0]+'</div>';}).join("")+'</div>';
   h+='<div class="grid"><div class="full"><label>Product</label><input data-f="prod" value="'+esc(r.prod)+'"></div>';
   h+='<div><label>Firm</label><select data-f="biz">'+opt(BOPT,r.biz)+'</select></div><div><label>Reason</label><select data-f="reason">'+opt(ROPT.concat(ROPT.some(function(o){return o[0]===r.reason;})||!r.reason?[]:[[r.reason,r.reason]]),r.reason)+'</select></div>';
-  h+='<div><label>Invoice number</label><input data-f="inv" value="'+esc(r.inv)+'"></div><div><label>Condition after opening</label><select data-f="res">'+opt(COPT,r.res||"")+'</select></div>';
-  if(bad)h+='<div class="full"><label>Last date to file claim</label><input type="date" data-f="claimBy" value="'+esc(r.claimBy)+'"></div>';
-  h+='</div><label class="ck"><input type="checkbox" data-f="recv"'+(r.recv?" checked":"")+'> Parcel received and matched with SMS</label><label class="ck"><input type="checkbox" data-f="chk"'+(isChk(r)?" checked":"")+'> Parcel checked after opening</label>';
-  if(bad)h+='<label class="ck"><input type="checkbox" data-f="ev"'+(r.ev?" checked":"")+'> Photos and video saved</label>';
-  h+='<label class="ck"><input type="checkbox" data-f="invCx"'+(r.invCx?" checked":"")+'> Invoice cancelled in billing software</label><div class="acts">';
-  if(r.st<3)h+='<button class="btn nx" data-x="close">Close this return</button>';
+  h+='<div><label>Invoice number</label><input data-f="inv" value="'+esc(r.inv)+'"></div></div>';
+  if(!r.recv)h+='<label class="ck"><input type="checkbox" data-f="recv"> Parcel received</label><div class="acts">';
+  else{
+    h+='<label class="ck"><input type="checkbox" data-f="chk"'+(isChk(r)?" checked":"")+'> Opened and checked</label>';
+    h+='<label class="ck"><input type="checkbox" data-f="ev"'+(r.ev?" checked":"")+'> Photos and video saved</label>';
+    h+='<div class="grid"><div><label>Result</label><select data-f="res">'+opt(COPT,r.res||"")+'</select></div>';
+    if(bad)h+='<div><label>Last date to file claim</label><input type="date" data-f="claimBy" value="'+esc(r.claimBy)+'"></div>';
+    h+='</div><label class="ck"><input type="checkbox" data-f="invCx"'+(r.invCx?" checked":"")+'> Invoice cancelled in Busy or Petpooja</label><div class="acts">';
+    if(r.st<3)h+='<button class="btn" data-a="unrecv">Not received after all</button>';
+  }
   if(bad&&!r.filed)h+='<button class="btn" data-a="claim">Claim filed</button>';
   h+='<button class="btn del" data-a="del">Delete</button></div></div></div>';
   return h;
@@ -698,7 +706,7 @@ function renderReturns(){
   var sec=function(title,arr,pre,open){return arr.length?'<details class="dg" data-g="'+pre+'"'+(((pre in S.gopen)?S.gopen[pre]:open)?" open":"")+'><summary>'+title+' <small>('+arr.length+')</small></summary>'+gd(arr,pre+"-")+'</details>':"";};
   h+=sec("Return initiated, not received yet",tr,"rg-wait",true);
   h+=sec("Return received, unchecked",ru,"rg-unchk",true);
-  h+=sec("Return received, checked",rc,"rg-chk",false);
+  h+=sec("Return received, checked",rc,"rg-chk",rc.some(function(r){return !r.cutDone;}));
   if(!op.length)h='<div class="empty">No open returns. They appear here by themselves from your email.</div>';
   var dn=l.filter(function(r){return r.st===3;}).slice(-10);
   if(dn.length)h+='<details><summary>Closed ('+dn.length+')</summary>'+dn.map(function(r){return rCard(r);}).join("")+'</details>';
@@ -709,6 +717,8 @@ $("rList").addEventListener("change",function(e){
   var f=e.target.dataset.f,c=e.target.closest(".task");if(!f||!c)return;
   var r=S.returns.filter(function(x){return x.id===c.dataset.rid;})[0];if(!r)return;
   r[f]=e.target.type==="checkbox"?e.target.checked:e.target.value;
+  if(f==="recv")pkTap(r,r.recv);
+  autoClose(r);
   sv("vv-returns",S.returns);
   if(e.target.tagName==="SELECT"||e.target.type==="checkbox"||f==="claimBy")render();
 });
@@ -719,7 +729,10 @@ $("rList").addEventListener("click",function(e){
 });
 $("pOut").addEventListener("click",function(e){
   var c=e.target.dataset.c;
-  if(c){S.pk.seen[c]=!S.pk.seen[c];}
+  if(c){var on=!S.pk.seen[c];S.pk.seen[c]=on;
+    var cand=S.returns.filter(function(x){return x.biz===S.biz&&(S.pk.ids||[]).indexOf(x.oid)>-1&&String(x.track||"").slice(-4)===c&&x.st<3;});
+    var tg=cand.filter(function(x){return !!x.recv!==on;})[0];
+    if(tg){tg.recv=on;sv("vv-returns",S.returns);savePk();render();return;}}
   else if(e.target.id==="otpShow"){otpUntil=Date.now()+30000;clearTimeout(otpTm);otpTm=setTimeout(renderPickup,30100);}
   else if(e.target.id==="pReset"){var old=S.pk.ids||[],oo=(S.pk.otpList||[]).map(function(x){return x.otp;}).concat(S.pk.skipOtps||[]);S.pks[S.biz]=S.pk=blankPk();S.pk.skip=old.slice();S.pk.skipOtps=oo;S.msg="";pkFill();}
   else return;
