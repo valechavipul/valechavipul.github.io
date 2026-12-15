@@ -47,6 +47,8 @@ h2{font-size:1.05rem;font-weight:800;margin:22px 0 8px}
 h2 small{color:var(--mute);font-weight:400}
 .task{display:flex;gap:12px;align-items:flex-start;background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:12px;margin-bottom:8px}
 .task.late{border-left:6px solid var(--danger)}
+.subs{display:flex;gap:6px;margin:0 0 12px}.stab{flex:1;border:1px solid var(--line);background:var(--surface);color:var(--mute);padding:9px 4px;border-radius:6px;font:inherit;font-weight:800;cursor:pointer;font-size:.9rem}.stab[aria-pressed="true"]{background:var(--steel);color:var(--bg);border-color:var(--steel)}
+.task.oc{display:block}.task.oc .body::after{content:"";display:block;clear:both}.task.oc .oimg{float:left;margin:0 10px 4px 0}.task.oc .chk{float:left;margin:2px 8px 0 0}.task.oc .grid{margin-top:6px;display:grid;grid-template-columns:1fr 1fr;gap:6px}.task.oc .grid label{font-size:.72rem;margin:0}.task.oc .grid .t{font-size:.92rem!important;overflow-wrap:anywhere}.task.oc .acts .btn{padding:5px 9px}.task.oc .acts{margin-top:6px}
 .oimg{width:72px;height:72px;flex:none;object-fit:contain;background:#fff;border:1px solid var(--line);border-radius:6px}
 .chk{width:26px;height:26px;margin-top:2px;flex:none;accent-color:var(--ok);cursor:pointer}
 .body{flex:1;min-width:0}
@@ -159,12 +161,20 @@ details summary{cursor:pointer;font-weight:800;margin:22px 0 8px}
 </div>
 
 <div id="v-orders" hidden>
-  <div class="acts" style="margin:0 0 12px"><button class="save" id="procBtn" type="button" style="margin:0">Process all with Claude</button><button class="btn" id="prtBtn" type="button">Print labels</button></div>
-  <div class="acts" style="margin:0 0 10px"><button class="btn" id="olBtn" type="button">All orders history</button></div>
-  <div id="olBox" style="display:none"></div>
-  <div id="prtBox"></div>
-  <div id="procBox"></div>
-  <div id="oList"></div>
+  <div class="subs" id="oSub"><button class="stab" data-s="orders" aria-pressed="true" type="button">Orders</button><button class="stab" data-s="process" aria-pressed="false" type="button">Process</button><button class="stab" data-s="print" aria-pressed="false" type="button">Print</button></div>
+  <div id="oneMsg"></div>
+  <div id="oWrap">
+    <div id="op-orders">
+      <div id="oList"></div>
+      <div class="acts" style="margin:14px 0 10px"><button class="btn" id="olBtn" type="button">All orders history</button></div>
+      <div id="olBox" style="display:none"></div>
+    </div>
+    <div id="op-process" hidden>
+      <div id="procBox"></div>
+      <div id="pList"></div>
+    </div>
+  </div>
+  <div id="op-print" hidden><div id="prtBox"></div></div>
 </div>
 
 <div id="v-stock" hidden>
@@ -354,11 +364,12 @@ function leftTxt(o){
   var m=Math.round(dl/60000);
   return {t:"Schedule by "+lab+" ("+(m>=60?Math.floor(m/60)+" h ":"")+(m%60)+" min left)",bad:m<=60};
 }
+var oCtx="o";
 function oCard(o,n){
   var lf=leftTxt(o),late=!!(lf&&lf.bad);
-  var h='<div class="task'+(late?" late":"")+(o.st===3?" done":"")+'" data-oid="'+o.id+'">'+(S.pick&&o.st===0?'<input class="chk" type="checkbox" data-pick="1" aria-label="Select this order"'+(S.pick[o.id]?" checked":"")+'>':"")+(skuImg(o.sku)?'<img class="oimg" loading="lazy" alt="" src="'+esc(skuImg(o.sku))+'">':"")+'<div class="body"><div class="t">'+(n?'<span class="num">'+n+'.</span> ':"")+esc(o.prod)+'</div>';
+  var h='<div class="task oc'+(late?" late":"")+(o.st===3?" done":"")+'" data-oid="'+o.id+'"><div class="body">'+(S.pick&&o.st===0&&oCtx==="p"?'<input class="chk" type="checkbox" data-pick="1" aria-label="Select this order"'+(S.pick[o.id]?" checked":"")+'>':"")+(skuImg(o.sku)?'<img class="oimg" loading="lazy" alt="" src="'+esc(skuImg(o.sku))+'">':"")+'<div class="t">'+(n?'<span class="num">'+n+'.</span> ':"")+esc(o.prod)+'</div>';
   h+='<div class="meta">'+esc(o.mkt)+" order "+esc(o.oid)+", ship by "+nice(o.by)+(o.price?", \u20b9"+esc(o.price):"")+(o.cod?", COD \u20b9"+esc(o.cod):"")+(o.sku?", SKU "+esc(o.sku):"")+'</div>';
-  h+=(Number(o.qty)>1?chip("QTY "+o.qty+" - pack "+o.qty+" pieces","qty multi"):chip("Qty 1","qty"))+chip(OST[o.st],"st")+(lf?chip(lf.t,lf.bad?"bad":""):"")+(o.ship?chip(o.ship):"")+(o.slot?chip("Pickup "+o.slot):"")+(o.fee?chip("Fee Rs "+o.fee):"")+(o.st>0&&hasDoc(o)?chip(o.prt?"Label printed":"Label saved"):"");
+  h+=(Number(o.qty)>1?chip("QTY "+o.qty+" - pack "+o.qty+" pieces","qty multi"):chip("Qty 1","qty"))+chip(OST[o.st],"st")+(lf?chip(lf.t,lf.bad?"bad":""):"")+(o.ship?chip(o.ship):"")+(o.slot?chip("Pickup "+o.slot):"")+(o.fee?chip("Fee Rs "+o.fee):"")+(o.st>0&&hasDoc(o)?chip(o.prtR&&o.prtS?"Both printed":(o.prtR||o.prtS)?"Partly printed":"Label saved"):"");
   if(o.st>0){
     var fld=function(k,lab,ph){return o[k]?'<div><label>'+lab+'</label><div class="t" style="font-size:1rem">'+esc(o[k])+'</div></div>':'<div><label>'+lab+'</label><input data-of="'+k+'" placeholder="'+ph+'"></div>';};
     h+='<div class="grid">'+fld("inv","Invoice number","Not captured yet")+fld("awb","Tracking number (AWB)","Not captured yet")+'</div>';
@@ -368,6 +379,7 @@ function oCard(o,n){
     if(o.st===0)h+='<a class="btn nx" target="_blank" rel="noopener" href="https://sellercentral.amazon.in/easyship/schedule?orderID='+encodeURIComponent(o.oid)+'">Schedule pickup on Amazon</a>';
     h+='<a class="btn" target="_blank" rel="noopener" href="https://sellercentral.amazon.in/orders-v3/order/'+encodeURIComponent(o.oid)+'">Open order</a>';
   }
+  if(o.st>0&&hasDoc(o))h+='<button class="btn nx" data-a="prec" type="button">Print record'+(o.prtR?" \u2713":"")+'</button><button class="btn nx" data-a="pstk" type="button">Print sticker'+(o.prtS?" \u2713":"")+'</button>';
   if(o.st>0)h+='<button class="btn" data-a="back">Undo last step</button>';
   h+='</div></div></div>';
   return h;
@@ -464,17 +476,17 @@ function procSend(){
   }).catch(function(){$("procMsg").textContent="Could not reach the email link. Check your internet.";});
 }
 function procNone(){$("procBox").innerHTML='<section class="panel"><b>Nothing to schedule right now.</b><p class="meta">Every order shown has a pickup scheduled or has been handed over.</p><div class="acts"><button type="button" class="btn" data-p="close">Close</button></div></section>';}
-$("procBtn").addEventListener("click",function(){
+function procReset(){
   if(!pendingOrders().length){S.pick=null;renderOrders();procNone();return;}
   S.pick={};renderOrders();pickBar();
-});
+}
 $("procBox").addEventListener("click",function(e){
   var a=e.target.dataset.p;if(!a)return;
-  if(a==="close"){procStop();S.pick=null;renderOrders();$("procBox").innerHTML="";}
+  if(a==="close"){procStop();procReset();}
   else if(a==="send"){S.pick=null;renderOrders();procSend();}
   else if(a==="no"){procManual(procList);}
   else if(a==="picksall"){pendingOrders().forEach(function(o){S.pick[o.id]=true;});renderOrders();pickBar();}
-  else if(a==="pickcancel"){S.pick=null;renderOrders();$("procBox").innerHTML="";}
+  else if(a==="pickcancel"){procReset();}
   else if(a==="picksend"){var l=pendingOrders().filter(function(o){return S.pick&&S.pick[o.id];});if(l.length){procAsk(l);}}
   else if(a==="cancelreq"){procApi("cancel").then(function(j){if(j&&j.req){procReq=j.req;procShow();}procStop();}).catch(function(){});}
 });
@@ -482,23 +494,23 @@ S.docs=(function(){try{return JSON.parse(localStorage.getItem("vv-docs"))||[];}c
 function setDocs(d){S.docs=d||[];try{localStorage.setItem("vv-docs",JSON.stringify(S.docs));}catch(e){}}
 function hasDoc(o){return S.docs.indexOf(o.oid)>-1;}
 var prtSel={},prtUrls=[];
+function printQueue(){return printable().filter(function(o){return !(o.prtR&&o.prtS);});}
+S.orders.forEach(function(o){if(o.prt&&o.prtR===undefined){o.prtR=true;o.prtS=true;}});
 function printable(){return S.orders.filter(function(o){return bz(o)&&o.st>=1&&hasDoc(o)&&(o.by||"9")>="2026-12-14";}).sort(function(a,b){return a.by<b.by?-1:1;});}
 function prtPanel(msg,links){
-  var l=printable(),n=Object.keys(prtSel).filter(function(k){return prtSel[k];}).length;
-  var h='<section class="panel"><h2 style="margin-top:0">Print labels</h2>';
-  if(!l.length)h+='<p class="meta">No saved labels yet. After Claude books an order, its label and invoice are saved here.</p>';
+  var l=printQueue(),n=Object.keys(prtSel).filter(function(k){return prtSel[k]&&l.some(function(o){return o.id===k;});}).length;
+  var h='<section class="panel"><h2 style="margin-top:0">Newly shipped, not fully printed</h2>';
+  if(!l.length)h+='<p class="meta">Nothing to print. Newly booked orders appear here until both the record and the sticker are printed.</p>';
   else{
-    h+='<p class="meta">Tick the orders to print. '+n+' selected.</p>'+l.map(function(o,i){return '<label class="prow'+(prtSel[o.id]?" on":"")+'"><input type="checkbox" data-ps="'+esc(o.id)+'"'+(prtSel[o.id]?" checked":"")+'><div class="pb"><div class="pt"><span class="num">'+(i+1)+'.</span> '+esc(o.prod)+'</div><div class="ids"><span>Order</span><b>'+esc(o.oid)+'</b><span>Tracking</span><b>'+(o.awb?esc(o.awb):"not captured")+'</b><span>Invoice</span><b>'+(o.inv?esc(o.inv):"not captured")+'</b></div><div class="pm"><span class="pf">'+esc(BIZ[o.biz]||o.biz)+'</span>'+(o.by?' <span class="pd">ship by '+esc(nice(o.by))+'</span>':'')+(o.prt?' <span class="pp">printed before</span>':'')+'</div></div></div></label>';}).join("");
-    h+='<div class="acts"><button type="button" class="btn nx" data-pr="rec"'+(n?"":" disabled")+'>Record file (A4)</button><button type="button" class="btn nx" data-pr="stk"'+(n?"":" disabled")+'>Sticker sheet (4 per page)</button><button type="button" class="btn" data-pr="all">Select all</button><button type="button" class="btn" data-pr="new">Not printed yet</button></div>';
+    h+='<p class="meta">Tick the orders to print. '+n+' selected. An order leaves this list when both files are printed.</p>'+l.map(function(o,i){return '<label class="prow'+(prtSel[o.id]?" on":"")+'"><input type="checkbox" data-ps="'+esc(o.id)+'"'+(prtSel[o.id]?" checked":"")+'><div class="pb"><div class="pt"><span class="num">'+(i+1)+'.</span> '+esc(o.prod)+'</div><div class="ids"><span>Order</span><b>'+esc(o.oid)+'</b><span>Tracking</span><b>'+(o.awb?esc(o.awb):"not captured")+'</b><span>Invoice</span><b>'+(o.inv?esc(o.inv):"not captured")+'</b></div><div class="meta">Record '+(o.prtR?"printed \u2713":"not printed")+' &nbsp; Sticker '+(o.prtS?"printed \u2713":"not printed")+'</div></div></label>';}).join("");
+    h+='<div class="acts"><button type="button" class="btn nx" data-pr="rec"'+(n?"":" disabled")+'>Record file (A4)</button><button type="button" class="btn nx" data-pr="stk"'+(n?"":" disabled")+'>Sticker sheet (4 per page)</button><button type="button" class="btn" data-pr="all">Select all</button></div>';
   }
   if(msg)h+='<p class="meta" id="prtMsg">'+msg+'</p>';
   if(links)h+='<div class="acts">'+links+'</div>';
-  h+='<div class="acts"><button type="button" class="btn" data-pr="close">Close</button></div></section>';
+  h+='</section>';
   $("prtBox").innerHTML=h;
 }
-$("prtBtn").addEventListener("click",function(){
-  prtSel={};printable().forEach(function(o){if(!o.prt)prtSel[o.id]=true;});prtPanel("");
-});
+function prtEnter(){prtSel={};printQueue().forEach(function(o){prtSel[o.id]=true;});prtPanel("");}
 function b64u8(b){var s=atob(b),u=new Uint8Array(s.length);for(var i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u;}
 function loadPdfLib(){
   if(window.PDFLib)return Promise.resolve();
@@ -555,14 +567,14 @@ $("prtBox").addEventListener("change",function(e){
 $("prtBox").addEventListener("click",function(e){
   var a=e.target.dataset.pr;if(!a)return;
   if(a==="close"){prtUrls.forEach(function(u){URL.revokeObjectURL(u);});prtUrls=[];$("prtBox").innerHTML="";return;}
-  if(a==="all"){printable().forEach(function(o){prtSel[o.id]=true;});prtPanel("");return;}
-  if(a==="new"){prtSel={};printable().forEach(function(o){if(!o.prt)prtSel[o.id]=true;});prtPanel("");return;}
-  var list=printable().filter(function(o){return prtSel[o.id];});if(!list.length)return;
+  if(a==="all"){printQueue().forEach(function(o){prtSel[o.id]=true;});prtPanel("");return;}
+
+  var list=printQueue().filter(function(o){return prtSel[o.id];});if(!list.length)return;
   var mode=a==="rec"?"rec":"stk",nm=(mode==="rec"?"Record-":"Stickers-")+today()+".pdf";
   prtPanel("Preparing "+list.length+" label"+(list.length>1?"s":"")+"...");
   prtBuild(list,mode).then(function(bytes){
     var u=URL.createObjectURL(new Blob([bytes],{type:"application/pdf"}));prtUrls.push(u);
-    list.forEach(function(o){o.prt=true;});sv("vv-orders",S.orders);renderOrders();
+    list.forEach(function(o){if(mode==="rec")o.prtR=true;else o.prtS=true;o.prt=!!(o.prtR&&o.prtS);});sv("vv-orders",S.orders);renderOrders();
     prtPanel("Ready. Tap to open or save the file.",'<a class="btn nx" href="'+u+'" download="'+nm+'" target="_blank">'+(mode==="rec"?"Open record file":"Open sticker sheet")+'</a>');
   }).catch(function(err){prtPanel('<span class="bad">'+esc(err.message||String(err))+'</span>');});
 });
@@ -570,18 +582,26 @@ function renderOrders(){
   var l=S.orders.filter(bz),td=today(),tm=tomorrow();
   var pend=l.filter(function(o){return o.st===0;});
   var done=l.filter(function(o){return o.st>=1;});
-  var h=pend.length?dateGroups(pend,function(o){return o.by;},oCard,"o",true,function(k){return k==="Earlier"?"Overdue":k<td?"Overdue":k===td?"Ship today":k===tm?"Ship tomorrow":"";},function(k){return k<=tm;}):'<div class="empty">Nothing waiting for a pickup. New Amazon orders appear here by themselves.</div>';
+  var lab=function(k){return k==="Earlier"?"Overdue":k<td?"Overdue":k===td?"Ship today":k===tm?"Ship tomorrow":"";},opn=function(k){return k<=tm;};
+  oCtx="o";
+  var h=pend.length?dateGroups(pend,function(o){return o.by;},oCard,"o",true,lab,opn):'<div class="empty">Nothing waiting for a pickup. New Amazon orders appear here by themselves.</div>';
   if(done.length)h+='<details class="dg rg rc" data-g="o-done"'+(("o-done" in S.gopen&&S.gopen["o-done"])?" open":"")+'><summary>Pickup scheduled or handed over <small>('+done.length+')</small></summary>'+dateGroups(done,function(o){return o.by;},oCard,"od",true,function(){return "";},function(){return false;})+'</details>';
   $("oList").innerHTML=h;
+  oCtx="p";
+  $("pList").innerHTML=pend.length?dateGroups(pend,function(o){return o.by;},oCard,"p",true,lab,opn):'<div class="empty">Nothing waiting for a pickup. Every order has a pickup scheduled.</div>';
+  oCtx="o";
+  var q=printQueue().length;
+  var set=function(k,t){var b=document.querySelector('#oSub [data-s="'+k+'"]');if(b)b.textContent=t;};
+  set("orders","Orders ("+l.length+")");set("process","Process ("+pend.length+")");set("print","Print ("+q+")");
 }
-$("oList").addEventListener("change",function(e){
+$("oWrap").addEventListener("change",function(e){
   var c0=e.target.closest(".task");
   if(e.target.dataset.pick&&c0&&S.pick){S.pick[c0.dataset.oid]=e.target.checked;pickBar();return;}
   var f=e.target.dataset.of,c=e.target.closest(".task");if(!f||!c)return;
   var o=S.orders.filter(function(x){return x.id===c.dataset.oid;})[0];if(!o)return;
   o[f]=e.target.value.trim();sv("vv-orders",S.orders);
 });
-setInterval(function(){var a=document.activeElement;if(document.hidden||(a&&a.closest&&a.closest("#oList")&&a.tagName==="INPUT"))return;renderOrders();},60000);
+setInterval(function(){var a=document.activeElement;if(document.hidden||(a&&a.closest&&a.closest("#oWrap")&&a.tagName==="INPUT"))return;renderOrders();},60000);
 
 $("views").addEventListener("click",function(e){
   var b=e.target.closest(".vtab");if(!b)return;
@@ -597,9 +617,10 @@ function openForm(fid,bid,did,dval){
   $(bid).value=S.biz!=="all"?S.biz:"janta";
   if(did&&!$(did).value)$(did).value=dval;
 }
-$("oList").addEventListener("click",function(e){
+$("oWrap").addEventListener("click",function(e){
   var a=e.target.dataset.a,c=e.target.closest(".task");if(!a||!c)return;
   var o=S.orders.filter(function(x){return x.id===c.dataset.oid;})[0];if(!o)return;
+  if(a==="prec"||a==="pstk"){onePrint(o,a==="prec"?"rec":"stk");return;}
   if(a==="next"&&o.st<3)o.st++;
   else if(a==="back"&&o.st>0)o.st--;
 
@@ -1124,6 +1145,38 @@ $("v-stock").addEventListener("input",function(e){
   if(e.target.id==="stkFeet")stkPrev();
 });
 stkRenderAll();
+
+/* ---- Orders sub-tabs and one-click print ---- */
+var oSubV="orders";
+function oSet(v){
+  oSubV=v;
+  document.querySelectorAll("#oSub .stab").forEach(function(b){b.setAttribute("aria-pressed",b.dataset.s===v?"true":"false");});
+  $("op-orders").hidden=(v!=="orders");$("op-process").hidden=(v!=="process");$("op-print").hidden=(v!=="print");
+  if(v==="process"){
+    if(procTimer&&procReq)procShow();else procReset();
+  }else{
+    if(S.pick){S.pick=null;if(!procTimer)$("procBox").innerHTML="";renderOrders();}
+  }
+  if(v==="print")prtEnter();
+  if(v==="orders")renderOrders();
+}
+$("oSub").addEventListener("click",function(e){var b=e.target.closest(".stab");if(b)oSet(b.dataset.s);});
+function oneMsg(h){$("oneMsg").innerHTML=h?'<div class="panel" style="margin-bottom:10px">'+h+'</div>':"";}
+var oneBusy=false;
+function onePrint(o,mode){
+  if(oneBusy)return;oneBusy=true;
+  var nm=(mode==="rec"?"Record-":"Sticker-")+o.oid+".pdf";
+  oneMsg('<span class="meta">Preparing the '+(mode==="rec"?"record":"sticker")+' for <b>'+esc(o.oid)+'</b>...</span>');
+  prtBuild([o],mode).then(function(bytes){
+    var u=URL.createObjectURL(new Blob([bytes],{type:"application/pdf"}));prtUrls.push(u);
+    if(mode==="rec")o.prtR=true;else o.prtS=true;o.prt=!!(o.prtR&&o.prtS);
+    sv("vv-orders",S.orders);renderOrders();
+    var w=null;try{w=window.open(u,"_blank");}catch(e){}
+    oneMsg('<b>'+(mode==="rec"?"Record":"Sticker")+' ready.</b> <a class="btn nx" href="'+u+'" target="_blank" download="'+esc(nm)+'">Open to print</a> <button type="button" class="btn" id="oneX">Close</button>');
+    oneBusy=false;
+  }).catch(function(err){oneBusy=false;oneMsg('<span class="bad">'+esc(err.message||String(err))+'</span> <button type="button" class="btn" id="oneX">Close</button>');});
+}
+$("oneMsg").addEventListener("click",function(e){if(e.target.id==="oneX")oneMsg("");});
 
 pkFill();
 load();document.getElementById("f-due").value=today();applyBiz();render();
