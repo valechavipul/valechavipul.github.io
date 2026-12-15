@@ -471,7 +471,7 @@ S.docs=(function(){try{return JSON.parse(localStorage.getItem("vv-docs"))||[];}c
 function setDocs(d){S.docs=d||[];try{localStorage.setItem("vv-docs",JSON.stringify(S.docs));}catch(e){}}
 function hasDoc(o){return S.docs.indexOf(o.oid)>-1;}
 var prtSel={},prtUrls=[];
-function printable(){return S.orders.filter(function(o){return bz(o)&&o.st>=1&&hasDoc(o);}).sort(function(a,b){return a.by<b.by?-1:1;});}
+function printable(){return S.orders.filter(function(o){return bz(o)&&o.st>=1&&hasDoc(o)&&(o.by||"9")>="2026-12-14";}).sort(function(a,b){return a.by<b.by?-1:1;});}
 function prtPanel(msg,links){
   var l=printable(),n=Object.keys(prtSel).filter(function(k){return prtSel[k];}).length;
   var h='<section class="panel"><h2 style="margin-top:0">Print labels</h2>';
