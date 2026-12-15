@@ -128,6 +128,7 @@ details summary{cursor:pointer;font-weight:800;margin:22px 0 8px}
   <button class="vtab" data-v="tasks" aria-pressed="true">Tasks</button>
   <button class="vtab" data-v="orders" aria-pressed="false">Online orders</button>
   <button class="vtab" data-v="returns" aria-pressed="false">Returns</button>
+  <button class="vtab" data-v="stock" aria-pressed="false">Stock</button>
   <button class="vtab" data-v="ask" aria-pressed="false">Ask</button>
 </nav>
 <div id="v-tasks">
@@ -166,6 +167,13 @@ details summary{cursor:pointer;font-weight:800;margin:22px 0 8px}
   <div id="oList"></div>
 </div>
 
+<div id="v-stock" hidden>
+  <section class="panel" id="stkTop"></section>
+  <div id="stkCut"></div>
+  <div id="stkSizes"></div>
+  <div id="stkRecent"></div>
+  <div id="stkDrum"></div>
+</div>
 <div id="v-ask" hidden>
   <section class="panel">
     <h2 style="margin-top:0">Ask about your orders and returns</h2>
@@ -578,8 +586,9 @@ setInterval(function(){var a=document.activeElement;if(document.hidden||(a&&a.cl
 $("views").addEventListener("click",function(e){
   var b=e.target.closest(".vtab");if(!b)return;
   document.querySelectorAll(".vtab").forEach(function(x){x.setAttribute("aria-pressed",x===b?"true":"false");});
-  ["tasks","orders","returns","ask"].forEach(function(v){$("v-"+v).hidden=(v!==b.dataset.v);});
+  ["tasks","orders","returns","stock","ask"].forEach(function(v){$("v-"+v).hidden=(v!==b.dataset.v);});
   tabsVis(b.dataset.v);
+  if(b.dataset.v==="stock"&&(!stkAt||Date.now()-stkAt>60000))stkFetch(!!STK);
 });
 function tabsVis(v){$("tabs").style.display=(v==="orders"||v==="returns")?"":"none";}
 tabsVis("tasks");
@@ -1012,6 +1021,106 @@ $("olBtn").addEventListener("click",function(){olOpen=!olOpen;olRender();if(olOp
 document.addEventListener("input",function(e){if(e.target.id==="olQ"){olQ=e.target.value;var p=e.target.selectionStart;olRender();var n=$("olQ");if(n){n.focus();try{n.setSelectionRange(p,p);}catch(x){}}}});
 olApply();setTimeout(olFetch,4000);setInterval(function(){if(!document.hidden)olFetch();},600000);
 document.addEventListener("visibilitychange",function(){if(!document.hidden)setTimeout(olFetch,2000);});
+/* ---- Stock (wire rope) ---- */
+var STK=null,stkSel=null,stkQ="",stkOpen={},stkLast=null,stkMsg="",stkBusy=false,stkAt=0;
+try{STK=JSON.parse(localStorage.getItem("vv-stock")||"null");}catch(e){STK=null;}
+function fmtD(i){if(!i)return "no date";var p=String(i).split("-");if(p.length<3)return i;return +p[2]+" "+["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][+p[1]-1]+" "+p[0].slice(2);}
+function nf(n){return Number(n||0).toLocaleString("en-IN");}
+function szKey(s){var m=/(\d+(\.\d+)?)/.exec(s);return (m?parseFloat(m[1]):999);}
+function stkDrum(code){return ((STK&&STK.drums)||[]).filter(function(d){return d.code===code;})[0];}
+function stkFetch(quiet){
+  var c=gcfg();if(!c.url||!c.key){$("stkTop").innerHTML='<p class="meta">Connect your link and key in the Returns tab first.</p>';return;}
+  if(!quiet)$("stkTop").classList.add("busy");
+  procApi("stockget").then(function(j){
+    $("stkTop").classList.remove("busy");
+    if(!j||!j.ok){stkMsg=(j&&j.error)||"Could not read the stock sheet";stkRenderAll();return;}
+    STK=j;stkAt=Date.now();try{localStorage.setItem("vv-stock",JSON.stringify(j));}catch(e){}
+    stkRenderAll();
+  }).catch(function(){$("stkTop").classList.remove("busy");stkMsg="No connection. Showing the last saved stock.";stkRenderAll();});
+}
+function stkRenderTop(){
+  var d=(STK&&STK.drums)||[],tot=d.reduce(function(a,x){return a+x.bal;},0),un=d.filter(function(x){return x.n===0;}).length;
+  $("stkTop").innerHTML='<div class="row" style="align-items:center;gap:8px;flex-wrap:wrap"><b style="font-size:1.05rem">Wire rope stock</b><button class="btn" id="stkRef" type="button">Refresh</button>'+(STK&&STK.url?'<a class="btn" href="'+esc(STK.url)+'" target="_blank" rel="noopener">Open sheet</a>':"")+'</div>'+
+  (STK?'<p class="meta" style="margin:6px 0 0"><b>'+nf(tot)+' ft</b> in '+d.length+' drums, '+un+' unused. Sizes: '+Object.keys(d.reduce(function(a,x){a[x.size]=1;return a;},{})).length+'</p>':'<p class="meta">Loading...</p>')+
+  (stkMsg?'<p class="meta" style="color:var(--steel);font-weight:700">'+esc(stkMsg)+(stkLast?' <button class="btn" id="stkUndo" type="button">Undo this cut</button>':"")+'</p>':"");
+}
+function stkMatches(){
+  var q=stkQ.trim().toLowerCase(),d=(STK&&STK.drums)||[];
+  var l=q?d.filter(function(x){return (x.code+" "+x.size+" "+x.desc).toLowerCase().indexOf(q)>-1;}):d.slice().sort(function(a,b){return (b.date||"").localeCompare(a.date||"");});
+  return l.slice(0,8).map(function(x){return '<div class="prow" data-pick="'+esc(x.code)+'"><div><b>'+esc(x.code)+'</b> &nbsp; '+esc(x.size)+'<div class="meta">Balance <b>'+nf(x.bal)+' ft</b>'+(x.n===0?" (unused)":"")+'</div></div></div>';}).join("")||'<p class="meta">No drum found.</p>';
+}
+function stkRenderCut(){
+  var h='<section class="panel"><h2 style="margin-top:0">Enter a cut</h2>';
+  var dr=stkSel&&stkDrum(stkSel);
+  if(!dr){h+='<input id="stkQ" type="search" placeholder="Search Coil ID or size, for example R45 or 12 MM" value="'+esc(stkQ)+'" style="width:100%;margin-bottom:8px"><div id="stkMat">'+stkMatches()+'</div>';}
+  else{
+    var last=((STK.cuts)||[]).filter(function(c){return c[1]===dr.code;}).slice(-3).reverse();
+    h+='<div class="prow on" style="cursor:default"><div><b style="font-size:1.1rem">'+esc(dr.code)+'</b> &nbsp; '+esc(dr.size)+'<div class="meta">Bought '+fmtD(dr.date)+', '+nf(dr.len)+' m. Balance now <b>'+nf(dr.bal)+' ft</b></div>'+(last.length?'<div class="meta">Last cuts: '+last.map(function(c){return c[2]+" ft ("+fmtD(c[3])+(c[4]?", "+esc(c[4]):"")+")";}).join("; ")+'</div>':"")+'</div><button class="btn" id="stkChange" type="button">Change</button></div>';
+    h+='<label class="meta" style="display:block;margin-top:10px">Feet cut</label><input id="stkFeet" type="number" inputmode="decimal" min="1" placeholder="Feet" style="width:100%">';
+    h+='<label class="meta" style="display:block;margin-top:8px">Done by</label><input id="stkBy" list="stkStaff" placeholder="Employee name" value="'+esc(localStorage.getItem("vv-stk-by")||"")+'" style="width:100%"><datalist id="stkStaff">'+((STK.staff)||[]).map(function(s){return '<option value="'+esc(s)+'">';}).join("")+'</datalist>';
+    h+='<p class="meta" id="stkPrev" style="margin:8px 0 0">Date is today ('+fmtD(new Date().toISOString().slice(0,10))+'), size comes from the drum.</p>';
+    h+='<button class="save" id="stkSave" type="button">Save cut</button>';
+  }
+  $("stkCut").innerHTML=h+'</section>';
+}
+function stkRenderSizes(){
+  var d=(STK&&STK.drums)||[],g={};d.forEach(function(x){(g[x.size]=g[x.size]||[]).push(x);});
+  var ks=Object.keys(g).sort(function(a,b){return szKey(a)-szKey(b)||a.localeCompare(b);});
+  var h='<h2>Stock by size</h2>';
+  h+=ks.map(function(k){var l=g[k],t=l.reduce(function(a,x){return a+x.bal;},0),o=stkOpen[k];
+    return '<div class="prow" data-sz="'+esc(k)+'"><div style="flex:1"><b>'+esc(k)+'</b><div class="meta"><b>'+nf(t)+' ft</b> in '+l.length+' drum'+(l.length>1?"s":"")+'</div>'+(o?l.slice().sort(function(a,b){return b.bal-a.bal;}).map(function(x){return '<div class="meta" style="margin-top:4px;color:var(--ink)"><span style="'+(x.n===0?"font-weight:800":"")+(x.bal<0?";color:var(--danger)":"")+'">'+esc(x.code)+': '+nf(x.bal)+' ft</span> <span style="color:var(--mute)">of '+nf(Math.round(x.len*((STK.factor)||3.281)))+(x.n===0?", unused":"")+'</span> <button class="btn" data-cutfor="'+esc(x.code)+'" type="button" style="padding:2px 8px">Cut</button></div>';}).join(""):"")+'</div><span class="meta">'+(o?"&#9650;":"&#9660;")+'</span></div>';}).join("");
+  $("stkSizes").innerHTML=h;
+}
+function stkRenderRecent(){
+  var c=((STK&&STK.cuts)||[]).slice(-12).reverse(),mx=c.length?c[0][0]:0;
+  $("stkRecent").innerHTML='<h2>Recent cuts</h2>'+(c.map(function(x){return '<div class="prow" style="cursor:default"><div style="flex:1"><b>'+esc(x[1])+'</b> &nbsp; '+nf(x[2])+' ft<div class="meta">'+fmtD(x[3])+(x[4]?", "+esc(x[4]):", no name")+'</div></div></div>';}).join("")||'<p class="meta">No cuts yet.</p>');
+}
+function stkRenderDrum(){
+  var d=(STK&&STK.drums)||[],mx=0;d.forEach(function(x){var m=/^R(\d+)$/i.exec(x.code);if(m)mx=Math.max(mx,+m[1]);});
+  var sizes=Object.keys(d.reduce(function(a,x){a[x.size]=1;return a;},{}));
+  $("stkDrum").innerHTML='<details><summary class="meta" style="cursor:pointer;font-weight:700">Add a new drum</summary><section class="panel" style="margin-top:8px"><label class="meta">Size</label><input id="ndSize" list="ndSizes" placeholder="Example: 12 MM - GI 6 X 19" style="width:100%"><datalist id="ndSizes">'+sizes.map(function(s){return '<option value="'+esc(s)+'">';}).join("")+'</datalist><label class="meta" style="display:block;margin-top:8px">Coil ID</label><input id="ndCode" value="R'+(mx+1)+'" style="width:100%"><label class="meta" style="display:block;margin-top:8px">Length in metres</label><input id="ndM" type="number" inputmode="decimal" style="width:100%"><label class="meta" style="display:block;margin-top:8px">Note (optional)</label><input id="ndDesc" style="width:100%"><button class="save" id="ndSave" type="button">Add drum</button></section></details>';
+}
+function stkRenderAll(){stkRenderTop();if(!($("stkFeet")&&$("stkFeet").value))stkRenderCut();stkRenderSizes();stkRenderRecent();if(!($("ndSize")&&$("ndSize").value))stkRenderDrum();}
+function stkPrev(){
+  var dr=stkDrum(stkSel),f=parseFloat($("stkFeet").value),p=$("stkPrev");if(!dr||!p)return;
+  if(!(f>0)){p.textContent="Date is today, size comes from the drum.";p.style.color="";return;}
+  var b=dr.bal-f;p.textContent=b<0?"More than the drum has ("+nf(dr.bal)+" ft). Balance would be "+nf(b)+" ft.":"Balance after this cut: "+nf(b)+" ft";p.style.color=b<0?"var(--danger)":"var(--steel)";
+}
+function stkSaveCut(force){
+  var dr=stkDrum(stkSel),f=parseFloat($("stkFeet").value),by=$("stkBy").value.trim();
+  if(!dr||!(f>0)){stkMsg="Type the feet cut first.";stkRenderTop();return;}
+  if(!by&&!confirm("No employee name. Save without a name?"))return;
+  stkBusy=true;$("stkSave").disabled=true;$("stkSave").textContent="Saving...";
+  procApi("stockcut",{code:dr.code,feet:f,by:by,force:!!force}).then(function(j){
+    stkBusy=false;
+    if(j&&j.error==="over"){if(confirm("This cut ("+f+" ft) is more than the balance ("+nf(j.balance)+" ft). Save anyway?")){stkSaveCut(true);}else{$("stkSave").disabled=false;$("stkSave").textContent="Save cut";}return;}
+    if(!j||!j.ok){stkMsg=(j&&j.error)||"Not saved. Try again.";$("stkSave").disabled=false;$("stkSave").textContent="Save cut";stkRenderTop();return;}
+    try{localStorage.setItem("vv-stk-by",by);}catch(e){}
+    dr.bal=j.balance;dr.n++;STK.cuts.push([j.row,j.code,j.feet,j.date,by]);try{localStorage.setItem("vv-stock",JSON.stringify(STK));}catch(e){}
+    stkLast={row:j.row,code:j.code,feet:j.feet};stkMsg="Saved: "+j.code+" "+nf(j.feet)+" ft. Balance now "+nf(j.balance)+" ft.";stkSel=null;stkQ="";
+    stkRenderCut();stkRenderAll();setTimeout(function(){stkFetch(true);},1500);
+  }).catch(function(){stkBusy=false;stkMsg="No connection. The cut was NOT saved, check Recent cuts before trying again.";$("stkSave").disabled=false;$("stkSave").textContent="Save cut";stkRenderTop();});
+}
+$("v-stock").addEventListener("click",function(e){
+  var t=e.target,b;
+  if(t.id==="stkRef"){stkMsg="";stkLast=null;stkFetch();return;}
+  if((b=t.closest("[data-pick]"))){stkSel=b.dataset.pick;stkRenderCut();$("stkFeet").focus();return;}
+  if((b=t.closest("[data-cutfor]"))){stkSel=b.dataset.cutfor;stkRenderCut();window.scrollTo(0,$("stkCut").offsetTop);return;}
+  if(t.id==="stkChange"){stkSel=null;stkRenderCut();return;}
+  if(t.id==="stkSave"){if(!stkBusy)stkSaveCut(false);return;}
+  if(t.id==="stkUndo"&&stkLast){if(!confirm("Remove "+stkLast.code+" "+stkLast.feet+" ft from the sheet?"))return;
+    procApi("stockundo",stkLast).then(function(j){stkMsg=j&&j.ok?"Cut removed.":((j&&j.error)||"Could not remove it.");if(j&&j.ok)stkLast=null;stkFetch(true);}).catch(function(){stkMsg="No connection.";stkRenderTop();});return;}
+  if(t.id==="ndSave"){var o={size:$("ndSize").value,code:$("ndCode").value,metres:parseFloat($("ndM").value),desc:$("ndDesc").value};
+    if(!o.size||!o.code||!(o.metres>0)){stkMsg="Size, Coil ID and metres are needed.";stkRenderTop();return;}
+    t.disabled=true;procApi("stockdrum",o).then(function(j){stkMsg=j&&j.ok?"Drum "+o.code+" added.":((j&&j.error)||"Not added.");stkLast=null;if(j&&j.ok){$("ndSize").value="";}stkFetch(true);}).catch(function(){stkMsg="No connection.";stkRenderTop();});return;}
+  if((b=t.closest("[data-sz]"))){var k=b.dataset.sz;stkOpen[k]=!stkOpen[k];stkRenderSizes();return;}
+});
+$("v-stock").addEventListener("input",function(e){
+  if(e.target.id==="stkQ"){stkQ=e.target.value;$("stkMat").innerHTML=stkMatches();}
+  if(e.target.id==="stkFeet")stkPrev();
+});
+stkRenderAll();
+
 pkFill();
 load();document.getElementById("f-due").value=today();applyBiz();render();
 (function(){var c=gcfg();$("gm-url").value=c.url||"";$("gm-key").value=c.key||"";
