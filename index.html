@@ -728,8 +728,9 @@ function renderPickup(){
   h+='<div class="acts"><button type="button" class="btn" id="pReset">Start a new pickup</button></div>';
   $("pOut").innerHTML=h;
 }
+var INVSEED={"171-9156540-1117952":"IN-905","403-0144885-3573909":"IN-914","405-9983391-1155569":"IN-962","407-2748868-1927562":"IN-997","405-4834918-4156324":"IN-975","406-4894019-9941923":"IN-923","408-4981236-1135528":"IN-105"};
 function renderReturns(){
-  var ch=false;S.returns.forEach(function(r){if(r.inv)return;var o=S.orders.filter(function(x){return x.oid===r.oid&&x.inv;})[0];if(o){r.inv=o.inv;ch=true;}});if(ch)sv("vv-returns",S.returns);
+  var ch=false;S.returns.forEach(function(r){if(!r.inv&&INVSEED[r.oid]){r.inv=INVSEED[r.oid];ch=true;}});S.returns.forEach(function(r){if(r.inv)return;var o=S.orders.filter(function(x){return x.oid===r.oid&&x.inv;})[0];if(o){r.inv=o.inv;ch=true;}});if(ch)sv("vv-returns",S.returns);
   var l=S.returns.filter(bz).sort(function(a,b){return (a.claimBy||"9999")<(b.claimBy||"9999")?-1:1;});
   var op=l.filter(function(r){return r.st<3;});
   var pend=op.filter(function(r){return r.recv&&!r.invCx;}).length;
