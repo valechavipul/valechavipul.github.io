@@ -958,7 +958,7 @@ function fetchReturns(quiet){
   .then(function(r){return r.json();})
   .then(function(j){
     gmBusy=false;
-    if(!j||!j.ok){gmSay("The email link replied: "+(j&&j.error?j.error:"unknown error"));return;}
+    if(!j||!j.ok){gmSay("Gmail is limited right now ("+(j&&j.error&&/too many/i.test(j.error)?"daily quota":(j&&j.error?j.error:"unknown error"))+"). Showing orders from the Drive sheets.");offlineSync();return;}
     var added=0,td=today();
     var rn=S.returns.length;S.returns=S.returns.filter(function(r){return r.track||!/^\s*<?https?:/.test(r.prod||"");});if(S.returns.length!==rn)sv("vv-returns",S.returns);
     (j.items||[]).forEach(function(it){
@@ -1007,6 +1007,24 @@ function fetchReturns(quiet){
   })
   .catch(function(){gmBusy=false;if(quiet)return;gmSay("Could not reach the email link. Check your internet and the link.");});
 }
+/* ---- while Gmail is blocked: take orders, documents and booking status from the Drive sheets instead ---- */
+function offlineSync(){
+  procApi("status").then(function(j){if(j&&j.ok){if(j.docs)setDocs(j.docs);if(j.res)mergeRes(j.res);}}).catch(function(){});
+  var c=gcfg();if(!c.url||!c.key)return;
+  fetch(c.url+(c.url.indexOf("?")<0?"?":"&")+"key="+encodeURIComponent(c.key)+"&action=orderlog",{cache:"no-store"}).then(function(r){return r.json();}).then(function(j){
+    if(!j||!j.ok||!j.rows)return;
+    try{localStorage.setItem("vv-olog",JSON.stringify(j.rows));}catch(e){}
+    var add=0,td=today();
+    j.rows.forEach(function(r){
+      var st=/^pickup scheduled/i.test(r[7])?1:/^to schedule/i.test(r[7])?0:-1;if(st<0)return;
+      if((r[3]||"9")<OCUT||S.orders.some(function(x){return x.oid===r[0];}))return;
+      S.orders.push({id:uid(),mkt:"Amazon",biz:r[1]==="vb"?"vb":"janta",oid:r[0],prod:r[4]||"",by:r[3]||td,awb:r[9]||"",st:st,sku:r[15]||"",qty:r[5]||1,price:r[6]||"",cod:"",ship:"",inv:r[8]||"",od:r[2]||""});add++;
+    });
+    if(add)sv("vv-orders",S.orders);
+    olApply();render();
+  }).catch(function(){});
+}
+
 $("gmFetch").addEventListener("click",function(){fetchReturns();});
 document.addEventListener("visibilitychange",function(){if(!document.hidden)fetchReturns(true);});
 setInterval(function(){if(!document.hidden&&!S.pick&&!procTimer)fetchReturns(true);},180000);
