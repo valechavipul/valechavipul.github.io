@@ -85,10 +85,14 @@ details summary{cursor:pointer;font-weight:800;margin:22px 0 8px}
 .steps{display:flex;align-items:flex-start;margin:10px 0 8px}.stp{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:52px;font-size:11px;color:var(--mute)}.stp i{width:20px;height:20px;border-radius:50%;box-sizing:border-box;border:2px solid var(--line);display:flex;align-items:center;justify-content:center;font-style:normal;font-size:12px;line-height:1;color:#fff}.stp.d i{background:var(--ok);border-color:var(--ok)}.stp.c i{border-color:var(--steel)}.stp.c{color:var(--ink);font-weight:600}.stl{flex:1;height:2px;background:var(--line);margin-top:9px}.stl.d{background:var(--ok)}
 .ab{padding:9px 11px;border-radius:8px;margin:0 0 8px;white-space:pre-wrap;line-height:1.45}.ab.u{background:var(--accent);color:var(--accent-ink);margin-left:24px}.ab.a{background:var(--bg);border:1px solid var(--line);margin-right:24px}
 .rg{--gc:#888;--gb:#eee}.rg.rw{--gc:#d9822b;--gb:#fbeedd}.rg.ru{--gc:#2f6fb0;--gb:#e1edf9}.rg.rc{--gc:#2e7d4f;--gb:#dff0e6}
+.rg.ro{--gc:#b3261e;--gb:#f9e1df}.rg.rt{--gc:#c98a00;--gb:#fdf1cf}.rg.rm{--gc:#2f6fb0;--gb:#e1edf9}.rg.rx{--gc:#6b7782;--gb:#e9ecef}
+.rg>summary{list-style:none;position:relative;padding-right:34px!important}.rg>summary::-webkit-details-marker{display:none}
+.rg>summary::after{content:"\25BE";position:absolute;right:12px;top:50%;transform:translateY(-50%);font-size:1.3rem;color:var(--gc)}.rg:not([open])>summary::after{content:"\25B8"}
+.dd>summary{font-size:.9rem;font-weight:700;color:var(--mute);padding:8px 4px}
 .rg>summary{background:var(--gb);border-left:8px solid var(--gc);border-radius:6px;padding:12px 12px;color:#1b2630}
 .rg .task{border-left:6px solid var(--gc)}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .rg.rw{--gb:#3a2a18}:root:not([data-theme="light"]) .rg.ru{--gb:#172b3f}:root:not([data-theme="light"]) .rg.rc{--gb:#16301f}:root:not([data-theme="light"]) .rg>summary{color:#e8edf1}}
-:root[data-theme="dark"] .rg.rw{--gb:#3a2a18}:root[data-theme="dark"] .rg.ru{--gb:#172b3f}:root[data-theme="dark"] .rg.rc{--gb:#16301f}:root[data-theme="dark"] .rg>summary{color:#e8edf1}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .rg.rw{--gb:#3a2a18}:root:not([data-theme="light"]) .rg.ro{--gb:#3d1d1a}:root:not([data-theme="light"]) .rg.rt{--gb:#3a3012}:root:not([data-theme="light"]) .rg.rm{--gb:#172b3f}:root:not([data-theme="light"]) .rg.rx{--gb:#2a3138}:root:not([data-theme="light"]) .rg.ru{--gb:#172b3f}:root:not([data-theme="light"]) .rg.rc{--gb:#16301f}:root:not([data-theme="light"]) .rg>summary{color:#e8edf1}}
+:root[data-theme="dark"] .rg.rw{--gb:#3a2a18}:root[data-theme="dark"] .rg.ro{--gb:#3d1d1a}:root[data-theme="dark"] .rg.rt{--gb:#3a3012}:root[data-theme="dark"] .rg.rm{--gb:#172b3f}:root[data-theme="dark"] .rg.rx{--gb:#2a3138}:root[data-theme="dark"] .rg.ru{--gb:#172b3f}:root[data-theme="dark"] .rg.rc{--gb:#16301f}:root[data-theme="dark"] .rg>summary{color:#e8edf1}
 .dg{margin:0 0 10px}.dg>summary{font-weight:800;font-size:1.02rem;padding:10px 4px;cursor:pointer}.dg>summary small{color:var(--mute);font-weight:600}.num{display:inline-block;min-width:1.6em;color:var(--mute);font-weight:800}
 </style>
 </head>
@@ -314,7 +318,8 @@ function dateGroups(list,keyFn,fn,pre,desc,tagFn,defOpen){
   keys.sort();if(desc)keys.reverse();var ei=keys.indexOf("Earlier");if(ei>-1){keys.splice(ei,1);keys.push("Earlier");}
   return keys.map(function(k){
     var id=pre+k,open=(id in S.gopen)?S.gopen[id]:defOpen(k),tg=tagFn(k);
-    return '<details class="dg" data-g="'+esc(id)+'"'+(open?" open":"")+'><summary>'+esc(dnice(k))+(tg?" \u00b7 "+esc(tg):"")+' <small>('+map[k].length+')</small></summary>'+map[k].map(function(x,i){return fn(x,i+1);}).join("")+'</details>';
+    var cl="dd";if(pre==="o"){var tdy=today();cl="rg "+(k==="Earlier"||k<tdy?"ro":k===tdy?"rt":k===tomorrow()?"rm":"rx");}
+    return '<details class="dg '+cl+'" data-g="'+esc(id)+'"'+(open?" open":"")+'><summary>'+esc(dnice(k))+(tg?" \u00b7 "+esc(tg):"")+' <small>('+map[k].length+')</small></summary>'+map[k].map(function(x,i){return fn(x,i+1);}).join("")+'</details>';
   }).join("");
 }
 function tomorrow(){var d=new Date();d.setDate(d.getDate()+1);return fmt(d);}
@@ -547,7 +552,7 @@ function renderOrders(){
   var pend=l.filter(function(o){return o.st===0;});
   var done=l.filter(function(o){return o.st>=1;});
   var h=pend.length?dateGroups(pend,function(o){return o.by;},oCard,"o",true,function(k){return k==="Earlier"?"Overdue":k<td?"Overdue":k===td?"Ship today":k===tm?"Ship tomorrow":"";},function(k){return k<=tm;}):'<div class="empty">Nothing waiting for a pickup. New Amazon orders appear here by themselves.</div>';
-  if(done.length)h+='<details class="dg" data-g="o-done"'+(("o-done" in S.gopen&&S.gopen["o-done"])?" open":"")+'><summary>Pickup scheduled or handed over <small>('+done.length+')</small></summary>'+dateGroups(done,function(o){return o.by;},oCard,"od",true,function(){return "";},function(){return false;})+'</details>';
+  if(done.length)h+='<details class="dg rg rc" data-g="o-done"'+(("o-done" in S.gopen&&S.gopen["o-done"])?" open":"")+'><summary>Pickup scheduled or handed over <small>('+done.length+')</small></summary>'+dateGroups(done,function(o){return o.by;},oCard,"od",true,function(){return "";},function(){return false;})+'</details>';
   $("oList").innerHTML=h;
 }
 $("oList").addEventListener("change",function(e){
@@ -711,9 +716,9 @@ function renderReturns(){
   var tr=op.filter(function(r){return !r.recv;}),ru=op.filter(function(r){return r.recv&&!isChk(r);}),rc=op.filter(function(r){return r.recv&&isChk(r);});
   var gd=function(arr,pre){return dateGroups(arr,function(r){return r.d;},rCard,pre,true,function(k){return k===td?"Today":"";},function(k){return k===td||k==="Earlier";});};
   var sec=function(title,arr,pre,open){return arr.length?'<details class="dg rg '+({"rg-wait":"rw","rg-unchk":"ru","rg-chk":"rc"}[pre]||"")+'" data-g="'+pre+'"'+(((pre in S.gopen)?S.gopen[pre]:open)?" open":"")+'><summary>'+title+' <small>('+arr.length+')</small></summary>'+gd(arr,pre+"-")+'</details>':"";};
-  h+=sec("\u25CF On the way, not received yet",tr,"rg-wait",true);
-  h+=sec("\u25CF Received, to open and check",ru,"rg-unchk",true);
-  h+=sec("\u25CF Received and checked",rc,"rg-chk",rc.some(function(r){return !r.cutDone;}));
+  h+=sec("On the way, not received yet",tr,"rg-wait",true);
+  h+=sec("Received, to open and check",ru,"rg-unchk",true);
+  h+=sec("Received and checked",rc,"rg-chk",rc.some(function(r){return !r.cutDone;}));
   if(!op.length)h='<div class="empty">No open returns. They appear here by themselves from your email.</div>';
   var dn=l.filter(function(r){return r.st===3;}).slice(-10);
   if(dn.length)h+='<details><summary>Closed ('+dn.length+')</summary>'+dn.map(function(r){return rCard(r);}).join("")+'</details>';
