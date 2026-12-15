@@ -22,6 +22,10 @@ h1{font-size:1.9rem;font-weight:800;margin:0;letter-spacing:-.02em}
 .tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
 .tab{border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:8px 14px;border-radius:6px;font:inherit;font-weight:600;cursor:pointer}
 .tab[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+:root[data-biz="janta"]{--bg:#dfeaf7}:root[data-biz="janta"] .tab[aria-pressed="true"]{background:#2f5d7c;border-color:#2f5d7c;color:#fff}
+:root[data-biz="vb"]{--bg:#f8ead4}:root[data-biz="vb"] .tab[aria-pressed="true"]{background:#a8610a;border-color:#a8610a;color:#fff}
+:root[data-theme="dark"][data-biz="janta"]{--bg:#10202f}:root[data-theme="dark"][data-biz="vb"]{--bg:#2b2010}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"])[data-biz="janta"]{--bg:#10202f}:root:not([data-theme="light"])[data-biz="vb"]{--bg:#2b2010}}
 .stats{display:flex;gap:10px;margin-bottom:16px}
 .stat{flex:1;background:var(--surface);border:1px solid var(--line);border-left:6px solid var(--line);border-radius:6px;padding:10px 12px}
 .stat b{display:block;font-size:1.6rem;font-weight:800;line-height:1.1}
@@ -173,7 +177,7 @@ details summary{cursor:pointer;font-weight:800;margin:22px 0 8px}
 <div id="v-returns" hidden>
   <section class="gmbar" id="gmPanel">
     <div class="row" id="gmDone"><span class="dot"></span><b style="font-size:.9rem">Email linked</b><button class="btn" id="gmFetch" type="button">Refresh</button><span class="meta" id="gmMsg" style="margin:0"></span><button class="btn gear" id="gmChange" type="button" aria-label="Email link settings" title="Settings">&#9881;</button></div>
-    <div id="shRow" style="margin-top:8px"><div class="row"><span class="meta" style="margin:0;min-width:92px">Janta sheets:</span><a class="btn" id="shJO" href="#" target="_blank" rel="noopener" style="display:none;text-decoration:none">Orders</a><a class="btn" id="shJR" href="#" target="_blank" rel="noopener" style="display:none;text-decoration:none">Returns</a></div><div class="row" style="margin-top:6px"><span class="meta" style="margin:0;min-width:92px">VB sheets:</span><a class="btn" id="shVO" href="#" target="_blank" rel="noopener" style="display:none;text-decoration:none">Orders</a><a class="btn" id="shVR" href="#" target="_blank" rel="noopener" style="display:none;text-decoration:none">Returns</a></div><div class="row" style="margin-top:6px"><button class="btn" id="shUp" type="button">Update now</button><span class="meta" id="shMsg" style="margin:0"></span></div></div>
+    <details id="shRow" style="margin-top:8px"><summary class="meta" style="margin:0;cursor:pointer">📊 Sheets in Drive</summary><div style="margin-top:6px"><div class="row"><span class="meta" style="margin:0;min-width:92px">Janta sheets:</span><a class="btn" id="shJO" href="#" target="_blank" rel="noopener" style="display:none;text-decoration:none">Orders</a><a class="btn" id="shJR" href="#" target="_blank" rel="noopener" style="display:none;text-decoration:none">Returns</a></div><div class="row" style="margin-top:6px"><span class="meta" style="margin:0;min-width:92px">VB sheets:</span><a class="btn" id="shVO" href="#" target="_blank" rel="noopener" style="display:none;text-decoration:none">Orders</a><a class="btn" id="shVR" href="#" target="_blank" rel="noopener" style="display:none;text-decoration:none">Returns</a></div><div class="row" style="margin-top:6px"><button class="btn" id="shUp" type="button">Update now</button><span class="meta" id="shMsg" style="margin:0"></span></div></div></details>
     <div id="gmSetup" style="margin-top:10px">
       <p class="meta" id="gmNote"></p>
       <h2 style="margin-top:0">Connect your email</h2>
@@ -285,6 +289,7 @@ document.getElementById("tabs").addEventListener("click",function(e){
   render();
 });
 function applyBiz(){
+  document.documentElement.setAttribute("data-biz",S.biz);
   if(S.pks){S.pk=S.pks[S.biz];}
   document.querySelectorAll(".tab").forEach(function(x){x.setAttribute("aria-pressed",x.dataset.b===S.biz?"true":"false");});
   ["f-biz","r-biz"].forEach(function(id){var el=document.getElementById(id);if(el)el.value=S.biz;});
@@ -679,7 +684,7 @@ function rCard(r,n){
   var need=bad&&!r.filed&&r.claimBy;
   var late=(need&&d<=3)||(r.recv&&!r.invCx&&gstSoon());
   var h='<div class="task'+(late?" late":"")+(r.st===3?" done":"")+'" data-rid="'+r.id+'"><div class="body"><div class="t">'+(n?'<span class="num">'+n+'.</span> ':"")+esc(r.prod||"Product not read, please add")+'</div>';
-  h+='<div class="meta">'+esc(r.mkt)+" ID "+esc(r.oid)+(r.track?", tracking ending "+esc(r.track.slice(-4)):"")+(r.qty>1?", qty "+esc(r.qty):"")+'</div>';
+  h+='<div class="meta">'+esc(r.mkt)+" ID "+esc(r.oid)+(r.track?", tracking ending "+esc(r.track.slice(-4)):"")+'</div><div class="meta"><b>Qty: '+esc(r.qty||1)+'</b>'+(r.inv?" &nbsp; Invoice: <b>"+esc(r.inv)+"</b>":" &nbsp; Invoice: not captured")+(r.reason?" &nbsp; Reason: "+esc((ROPT.filter(function(o){return o[0]===r.reason;})[0]||["",r.reason])[1]):"")+'</div>';
   h+=chip(r.recv?"Received":"Not received yet")+(r.res?chip((COPT.filter(function(o){return o[0]===r.res;})[0]||["",r.res])[1],bad?"bad":""):"");
   if(r.recv&&!r.invCx)h+=chip("Invoice not cancelled","bad");
   if(r.filed)h+=chip("Claim filed");
@@ -687,8 +692,8 @@ function rCard(r,n){
   var stp=r.recv?[["Received",1],["Checked",r.chk],["Photos",r.ev],["Result",!!r.res],["Invoice",r.invCx]].concat(bad?[["Claim",r.filed]]:[]):[["Received",0]];
   var cur=-1;stp.forEach(function(x,k){if(cur<0&&!x[1])cur=k;});
   h+='<div class="steps">'+stp.map(function(x,k){return (k?'<span class="stl'+(x[1]||stp[k-1][1]&&x[1]?" d":"")+(stp[k-1][1]?" d":"")+'"></span>':"")+'<div class="stp'+(x[1]?" d":(k===cur?" c":""))+'"><i>'+(x[1]?"\u2713":"")+'</i>'+x[0]+'</div>';}).join("")+'</div>';
-  h+='<div class="grid"><div class="full"><label>Product</label><input data-f="prod" value="'+esc(r.prod)+'"></div>';
-  h+='<div><label>Firm</label><select data-f="biz">'+opt(BOPT,r.biz)+'</select></div><div><label>Reason</label><select data-f="reason">'+opt(ROPT.concat(ROPT.some(function(o){return o[0]===r.reason;})||!r.reason?[]:[[r.reason,r.reason]]),r.reason)+'</select></div>';
+  h+='<div class="grid">'+(r.prod?"":'<div class="full"><label>Product</label><input data-f="prod" value=""></div>');
+  if(!r.reason)h+='<div><label>Reason</label><select data-f="reason">'+opt(ROPT,"")+'</select></div>';
   h+='<div><label>Invoice number</label><input data-f="inv" value="'+esc(r.inv)+'"></div></div>';
   if(!r.recv)h+='<label class="ck"><input type="checkbox" data-f="recv"> Parcel received</label><div class="acts">';
   else{
