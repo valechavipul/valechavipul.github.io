@@ -833,7 +833,8 @@ function fetchReturns(quiet){
     });
     if(j.docs)setDocs(j.docs);
     var n0=S.orders.length;
-    S.orders=S.orders.filter(function(o){return hasDoc(o)||(!oldO[o.oid]&&(o.by||"9")>=OCUT);});
+    var srcO={};(j.orders||[]).forEach(function(it){srcO[it.oid]=1;});
+    S.orders=S.orders.filter(function(o){return hasDoc(o)||(!oldO[o.oid]&&(o.by||"9")>=OCUT&&(!(j.orders||[]).length||srcO[o.oid]));});
     if(addedO||S.orders.length!==n0)sv("vv-orders",S.orders);
     mergeRes(j.res);
     if(j.req&&(j.req.status==="waiting"||j.req.status==="working")&&!procTimer&&!S.pick){procReq=j.req;procRes=j.res||{};procShow();procTimer=setInterval(procPoll,10000);}
