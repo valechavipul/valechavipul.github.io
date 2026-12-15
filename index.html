@@ -369,7 +369,7 @@ function oCard(o,n){
     h+='<a class="btn" target="_blank" rel="noopener" href="https://sellercentral.amazon.in/orders-v3/order/'+encodeURIComponent(o.oid)+'">Open order</a>';
   }
   if(o.st>0)h+='<button class="btn" data-a="back">Undo last step</button>';
-  h+='<button class="btn" data-a="ret">Customer returned this</button></div></div></div>';
+  h+='</div></div></div>';
   return h;
 }
 function pendingOrders(){return S.orders.filter(function(o){return bz(o)&&o.st===0;}).sort(function(a,b){return a.by<b.by?-1:1;});}
@@ -602,7 +602,7 @@ $("oList").addEventListener("click",function(e){
   var o=S.orders.filter(function(x){return x.id===c.dataset.oid;})[0];if(!o)return;
   if(a==="next"&&o.st<3)o.st++;
   else if(a==="back"&&o.st>0)o.st--;
-  else if(a==="ret"){S.returns.push({id:uid(),mkt:o.mkt,biz:o.biz,oid:o.oid,prod:o.prod,reason:"Customer changed mind",claimBy:"",filed:false,st:0,d:today()});sv("vv-returns",S.returns);}
+
   sv("vv-orders",S.orders);render();
 });
 $("rList").addEventListener("click",function(e){
