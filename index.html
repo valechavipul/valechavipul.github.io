@@ -173,7 +173,7 @@ details summary{cursor:pointer;font-weight:800;margin:22px 0 8px}
 <div id="v-returns" hidden>
   <section class="gmbar" id="gmPanel">
     <div class="row" id="gmDone"><span class="dot"></span><b style="font-size:.9rem">Email linked</b><button class="btn" id="gmFetch" type="button">Refresh</button><span class="meta" id="gmMsg" style="margin:0"></span><button class="btn gear" id="gmChange" type="button" aria-label="Email link settings" title="Settings">&#9881;</button></div>
-    <div class="row" id="shRow" style="margin-top:6px"><span class="meta" style="margin:0">Excel sheets:</span><a class="btn" id="shO" href="#" target="_blank" rel="noopener" style="display:none;text-decoration:none">Orders</a><a class="btn" id="shR" href="#" target="_blank" rel="noopener" style="display:none;text-decoration:none">Returns</a><button class="btn" id="shUp" type="button">Update now</button><span class="meta" id="shMsg" style="margin:0"></span></div>
+    <div id="shRow" style="margin-top:8px"><div class="row"><span class="meta" style="margin:0;min-width:92px">Janta sheets:</span><a class="btn" id="shJO" href="#" target="_blank" rel="noopener" style="display:none;text-decoration:none">Orders</a><a class="btn" id="shJR" href="#" target="_blank" rel="noopener" style="display:none;text-decoration:none">Returns</a></div><div class="row" style="margin-top:6px"><span class="meta" style="margin:0;min-width:92px">VB sheets:</span><a class="btn" id="shVO" href="#" target="_blank" rel="noopener" style="display:none;text-decoration:none">Orders</a><a class="btn" id="shVR" href="#" target="_blank" rel="noopener" style="display:none;text-decoration:none">Returns</a></div><div class="row" style="margin-top:6px"><button class="btn" id="shUp" type="button">Update now</button><span class="meta" id="shMsg" style="margin:0"></span></div></div>
     <div id="gmSetup" style="margin-top:10px">
       <p class="meta" id="gmNote"></p>
       <h2 style="margin-top:0">Connect your email</h2>
@@ -855,8 +855,7 @@ function gmSay(t){$("gmMsg").textContent=t;$("gmNote").textContent=t;}
 
 var shTm=null;
 function shLinks(){var u;try{u=JSON.parse(localStorage.getItem("vv-sheets")||"{}");}catch(e){u={};}
-  var a=document.getElementById("shO"),b=document.getElementById("shR");if(!a||!b)return;
-  if(u.orders){a.href=u.orders;a.style.display="";}if(u.returns){b.href=u.returns;b.style.display="";}}
+  [["shJO","janta","orders"],["shJR","janta","returns"],["shVO","vb","orders"],["shVR","vb","returns"]].forEach(function(x){var el=document.getElementById(x[0]),h=u[x[1]]&&u[x[1]][x[2]];if(el&&h){el.href=h;el.style.display="";}});}
 function shSched(){clearTimeout(shTm);shTm=setTimeout(function(){shPush(true);},15000);}
 function shPush(quiet){
   var c=gcfg();if(!c.url||!c.key)return;
