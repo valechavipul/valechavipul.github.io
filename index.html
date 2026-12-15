@@ -173,6 +173,7 @@ details summary{cursor:pointer;font-weight:800;margin:22px 0 8px}
 <div id="v-returns" hidden>
   <section class="gmbar" id="gmPanel">
     <div class="row" id="gmDone"><span class="dot"></span><b style="font-size:.9rem">Email linked</b><button class="btn" id="gmFetch" type="button">Refresh</button><span class="meta" id="gmMsg" style="margin:0"></span><button class="btn gear" id="gmChange" type="button" aria-label="Email link settings" title="Settings">&#9881;</button></div>
+    <div class="row" id="shRow" style="margin-top:6px"><span class="meta" style="margin:0">Excel sheets:</span><a class="btn" id="shO" href="#" target="_blank" rel="noopener" style="display:none;text-decoration:none">Orders</a><a class="btn" id="shR" href="#" target="_blank" rel="noopener" style="display:none;text-decoration:none">Returns</a><button class="btn" id="shUp" type="button">Update now</button><span class="meta" id="shMsg" style="margin:0"></span></div>
     <div id="gmSetup" style="margin-top:10px">
       <p class="meta" id="gmNote"></p>
       <h2 style="margin-top:0">Connect your email</h2>
@@ -316,7 +317,7 @@ document.getElementById("lists").addEventListener("click",function(e){
 var OST=["To schedule pickup","Pickup scheduled","Handed over","Delivered"];
 var RST=["Return initiated","Received","Inspected","Closed"];
 function ld(k){try{return JSON.parse(localStorage.getItem(k))||[];}catch(e){return [];}}
-function sv(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}
+function sv(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}if(k==="vv-returns"||k==="vv-orders")shSched();}
 function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,5);}
 S.pick=null;S.orders=ld("vv-orders");S.img=(function(){try{return JSON.parse(localStorage.getItem("vv-img"))||{};}catch(e){return {};}})();S.returns=ld("vv-returns");
 function bz(t){return S.biz==="all"||t.biz===S.biz;}
@@ -851,10 +852,29 @@ $("pOut").addEventListener("click",function(e){
 function pkFill(){}
 function gcfg(){try{return JSON.parse(localStorage.getItem("vv-gmail"))||{};}catch(e){return {};}}
 function gmSay(t){$("gmMsg").textContent=t;$("gmNote").textContent=t;}
+
+var shTm=null;
+function shLinks(){var u;try{u=JSON.parse(localStorage.getItem("vv-sheets")||"{}");}catch(e){u={};}
+  var a=document.getElementById("shO"),b=document.getElementById("shR");if(!a||!b)return;
+  if(u.orders){a.href=u.orders;a.style.display="";}if(u.returns){b.href=u.returns;b.style.display="";}}
+function shSched(){clearTimeout(shTm);shTm=setTimeout(function(){shPush(true);},15000);}
+function shPush(quiet){
+  var c=gcfg();if(!c.url||!c.key)return;
+  var m=document.getElementById("shMsg");if(!quiet&&m)m.textContent="Updating...";
+  var body={key:c.key,action:"sheetsync",
+    orders:S.orders.map(function(o){return {oid:o.oid,biz:o.biz,od:o.od||"",by:o.by,prod:o.prod,sku:o.sku,qty:o.qty,price:o.price,cod:o.cod,ship:o.ship,st:o.st,inv:o.inv,awb:o.awb,slot:o.slot,fee:o.fee,prt:o.prt};}),
+    returns:S.returns.map(function(r){return {oid:r.oid,biz:r.biz,d:r.d,prod:r.prod,qty:r.qty,track:r.track,reason:r.reason,st:r.st,recv:r.recv,chk:r.chk,ev:r.ev,res:r.res,claimBy:r.claimBy,filed:r.filed,inv:r.inv,invCx:r.invCx};})};
+  fetch(c.url,{method:"POST",headers:{"Content-Type":"text/plain"},body:JSON.stringify(body)}).then(function(r){return r.json();}).then(function(j){
+    if(j&&j.ok){try{localStorage.setItem("vv-sheets",JSON.stringify(j.urls||{}));}catch(e){}shLinks();
+      var d=new Date(),h=d.getHours();if(m)m.textContent="Updated "+(h%12||12)+":"+("0"+d.getMinutes()).slice(-2)+" "+(h<12?"am":"pm");}
+    else if(!quiet&&m)m.textContent=(j&&j.error&&/unknown/.test(j.error))?"Update the script first":("Could not update: "+(j&&j.error||"error"));
+  }).catch(function(){if(!quiet&&m)m.textContent="Could not reach the script";});
+}
+$("shUp").addEventListener("click",function(){shPush(false);});
 var gmChanging=false;
 function gmShow(){
   var c=gcfg(),ok=!!(c.url&&c.key);
-  $("gmDone").style.display=ok?"":"none";
+  $("gmDone").style.display=ok?"":"none";$("shRow").style.display=ok?"":"none";shLinks();
   $("gmSetup").style.display=(!ok||gmChanging)?"":"none";
 }
 $("gmChange").addEventListener("click",function(){gmChanging=!gmChanging;gmShow();});
@@ -927,7 +947,7 @@ function fetchReturns(quiet){
     (j.orders||[]).forEach(function(it){
       if(oOld(it)){oldO[it.oid]=1;return;}
       if(S.orders.some(function(x){return x.oid===it.oid;}))return;
-      S.orders.push({id:uid(),mkt:"Amazon",biz:it.biz==="vb"?"vb":"janta",oid:it.oid,prod:it.prod||"",by:it.shipBy||td,awb:"",st:(it.shipBy&&it.shipBy<td?2:0),sku:it.sku||"",qty:it.qty||1,price:it.price||"",cod:it.cod||"",ship:it.shipUsing||"",inv:""});
+      S.orders.push({id:uid(),mkt:"Amazon",biz:it.biz==="vb"?"vb":"janta",oid:it.oid,prod:it.prod||"",by:it.shipBy||td,awb:"",st:(it.shipBy&&it.shipBy<td?2:0),sku:it.sku||"",qty:it.qty||1,price:it.price||"",cod:it.cod||"",ship:it.shipUsing||"",inv:"",od:(function(){var d=new Date(it.ts||Date.now());return d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2);})()});
       addedO++;
     });
     if(j.docs)setDocs(j.docs);
