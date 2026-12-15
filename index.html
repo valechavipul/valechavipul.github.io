@@ -159,6 +159,8 @@ details summary{cursor:pointer;font-weight:800;margin:22px 0 8px}
 
 <div id="v-orders" hidden>
   <div class="acts" style="margin:0 0 12px"><button class="save" id="procBtn" type="button" style="margin:0">Process all with Claude</button><button class="btn" id="prtBtn" type="button">Print labels</button></div>
+  <div class="acts" style="margin:0 0 10px"><button class="btn" id="olBtn" type="button">All orders history</button></div>
+  <div id="olBox" style="display:none"></div>
   <div id="prtBox"></div>
   <div id="procBox"></div>
   <div id="oList"></div>
@@ -981,6 +983,41 @@ function fetchReturns(quiet){
 $("gmFetch").addEventListener("click",function(){fetchReturns();});
 document.addEventListener("visibilitychange",function(){if(!document.hidden)fetchReturns(true);});
 setInterval(function(){if(!document.hidden&&!S.pick&&!procTimer)fetchReturns(true);},180000);
+
+/* ---- order log (invoice + history) from the Drive sheets ---- */
+var olOpen=false,olQ="";
+function olRows(){try{return JSON.parse(localStorage.getItem("vv-olog")||"[]");}catch(e){return [];}}
+function olApply(){
+  var rows=olRows(),m={};rows.forEach(function(r){if(r[8]||r[9])m[r[0]]={inv:r[8],awb:r[9]};});
+  var ch=false;
+  S.returns.forEach(function(r){var x=m[r.oid];if(x&&x.inv&&!r.inv){r.inv=x.inv;ch=true;}});
+  var co=false;S.orders.forEach(function(o){var x=m[o.oid];if(!x)return;if(x.inv&&!o.inv){o.inv=x.inv;co=true;}if(x.awb&&!o.awb){o.awb=x.awb;co=true;}});
+  if(ch)sv("vv-returns",S.returns);if(co)sv("vv-orders",S.orders);
+  if(ch||co)render();
+}
+function olFetch(){
+  var c=gcfg();if(!c.url||!c.key)return;
+  fetch(c.url+(c.url.indexOf("?")<0?"?":"&")+"key="+encodeURIComponent(c.key)+"&action=orderlog",{cache:"no-store"})
+  .then(function(r){return r.json();}).then(function(j){
+    if(!j||!j.ok||!j.rows)return;
+    try{localStorage.setItem("vv-olog",JSON.stringify(j.rows));}catch(e){}
+    olApply();if(olOpen)olRender();
+  }).catch(function(){});
+}
+function olRender(){
+  var box=$("olBox");if(!olOpen){box.style.display="none";return;}
+  var all=olRows().filter(function(r){return S.biz==="all"||r[1]===S.biz;}),q=olQ.toLowerCase();
+  var l=q?all.filter(function(r){return (r[0]+" "+r[4]+" "+r[8]+" "+r[9]).toLowerCase().indexOf(q)>-1;}):all;
+  l.sort(function(a,b){return String(b[2]).localeCompare(String(a[2]));});
+  var h='<div class="panel"><input id="olQ" type="search" placeholder="Search order ID, invoice, tracking or product" value="'+esc(olQ)+'" style="width:100%;margin-bottom:8px">';
+  h+='<p class="meta">'+l.length+' of '+all.length+' orders'+(l.length>100?" (showing the newest 100)":"")+'. Full list is in the Drive sheets.</p>';
+  h+=l.slice(0,100).map(function(r){return '<div class="prow"><div><b>'+esc(r[4]||"Product not known")+'</b><div class="meta">Order '+esc(r[0])+(r[5]>1?", qty "+esc(r[5]):"")+(r[6]?", Rs "+esc(r[6]):"")+'</div><div class="meta">Invoice: <b>'+esc(r[8]||"not captured")+'</b> &nbsp; Tracking: '+esc(r[9]||"not captured")+'</div><div class="meta">Ordered '+esc(r[2]||"?")+(r[3]?", ship by "+esc(r[3]):"")+(r[7]?", "+esc(r[7]):"")+'</div></div></div>';}).join("");
+  box.innerHTML=h+'</div>';box.style.display="";
+}
+$("olBtn").addEventListener("click",function(){olOpen=!olOpen;olRender();if(olOpen)olFetch();});
+document.addEventListener("input",function(e){if(e.target.id==="olQ"){olQ=e.target.value;var p=e.target.selectionStart;olRender();var n=$("olQ");if(n){n.focus();try{n.setSelectionRange(p,p);}catch(x){}}}});
+olApply();setTimeout(olFetch,4000);setInterval(function(){if(!document.hidden)olFetch();},600000);
+document.addEventListener("visibilitychange",function(){if(!document.hidden)setTimeout(olFetch,2000);});
 pkFill();
 load();document.getElementById("f-due").value=today();applyBiz();render();
 (function(){var c=gcfg();$("gm-url").value=c.url||"";$("gm-key").value=c.key||"";
