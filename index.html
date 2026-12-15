@@ -140,6 +140,13 @@ details summary{cursor:pointer;font-weight:800;margin:22px 0 8px}
   <div class="stat up"><b id="nUp">0</b><span>Upcoming</span></div>
 </div>
 
+<section class="panel" id="aiTask"><b>Add a task by speaking or writing</b>
+  <textarea id="atIn" rows="2" placeholder="Example: Sharma Traders ko kal call karna, 15000 baki hai" style="width:100%;margin-top:8px"></textarea>
+  <div class="acts"><button type="button" class="btn" id="atMic">&#127908; Speak</button><button type="button" class="save" id="atGo" style="margin:0">Fill task</button></div>
+  <div id="atOut"></div>
+</section>
+<div id="sugBox" class="panel" style="display:none"></div>
+
 <button class="add" id="addBtn">Add a task</button>
 
 <form id="form" autocomplete="off">
@@ -1163,6 +1170,85 @@ $("v-stock").addEventListener("input",function(e){
   if(e.target.id==="stkFeet")stkPrev();
 });
 stkRenderAll();
+
+/* ---- add a task by speaking or writing, and suggested tasks ---- */
+function wdName(){return ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"][new Date().getDay()];}
+var TYPES=[["payment","Payment follow-up"],["order","Order / supplier"],["stock","Stock"],["tally","Tally / GST"],["other","Other"]],REPS=[["none","Does not repeat"],["daily","Every day"],["weekly","Every week"],["monthly","Every month"]];
+var atList=[];
+function opt(a,v){return a.map(function(x){return '<option value="'+x[0]+'"'+(x[0]===v?" selected":"")+'>'+x[1]+'</option>';}).join("");}
+function atRender(msg){
+  var h='';
+  if(msg)h+='<p class="meta" style="margin:8px 0 0">'+msg+'</p>';
+  h+=atList.map(function(t,i){
+    return '<div class="task" data-at="'+i+'" style="display:block"><div class="grid"><div class="full"><label>What needs to be done?</label><input data-k="title" value="'+esc(t.title)+'"></div>'+
+    '<div><label>Business</label><select data-k="biz"><option value="janta"'+(t.biz==="janta"?" selected":"")+'>Janta Machinery Store</option><option value="vb"'+(t.biz==="vb"?" selected":"")+'>VB Enterprises</option></select></div>'+
+    '<div><label>Type</label><select data-k="type">'+opt(TYPES,t.type)+'</select></div>'+
+    '<div><label>Due date</label><input data-k="due" type="date" value="'+esc(t.due)+'"></div>'+
+    '<div><label>Repeat</label><select data-k="repeat">'+opt(REPS,t.repeat)+'</select></div>'+
+    '<div><label>Party</label><input data-k="party" value="'+esc(t.party)+'"></div>'+
+    '<div><label>WhatsApp number</label><input data-k="phone" inputmode="tel" value="'+esc(t.phone)+'"></div>'+
+    '<div><label>Amount in ₹</label><input data-k="amount" inputmode="numeric" value="'+esc(t.amount)+'"></div>'+
+    '<div><label>Note</label><input data-k="note" value="'+esc(t.note)+'"></div></div>'+
+    '<div class="acts"><button type="button" class="btn nx" data-ata="save">Save task</button><button type="button" class="btn" data-ata="drop">Remove</button></div></div>';}).join("");
+  if(atList.length>1)h+='<div class="acts"><button type="button" class="btn nx" data-ata="all">Save all '+atList.length+' tasks</button></div>';
+  $("atOut").innerHTML=h;
+}
+function addTaskObj(t){S.tasks.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),title:t.title,biz:t.biz==="vb"?"vb":"janta",type:t.type||"other",due:t.due||today(),repeat:t.repeat||"none",party:t.party||"",phone:t.phone||"",amount:t.amount||"",note:t.note||"",done:false});save();}
+function atRead(i){var c=document.querySelector('#atOut [data-at="'+i+'"]'),o={};c.querySelectorAll("[data-k]").forEach(function(x){o[x.dataset.k]=x.value.trim();});return o;}
+$("atGo").addEventListener("click",function(){
+  var q=$("atIn").value.trim();if(!q){atRender("Say or type the task first.");return;}
+  var c=gcfg();if(!c.url||!c.key){atRender("The link is not set up on this phone. Open the Returns tab first.");return;}
+  $("atGo").disabled=true;atList=[];atRender("Reading...");
+  procApi("taskparse",{text:q,today:today(),weekday:wdName(),biz:S.biz==="vb"?"vb":"janta"}).then(function(j){
+    $("atGo").disabled=false;
+    if(!j||!j.ok){atRender('<span class="bad">'+esc((j&&j.error)||"Could not read it.")+'</span> You can still use “Add a task” below.');return;}
+    atList=j.tasks||[];atRender(atList.length?"Check the details, then tap Save.":"I could not find a task in that. Try again with more detail.");
+  }).catch(function(){$("atGo").disabled=false;atRender('<span class="bad">No connection.</span>');});
+});
+$("atOut").addEventListener("click",function(e){
+  var a=e.target.dataset.ata;if(!a)return;
+  if(a==="all"){atList.forEach(function(t,i){var o=atRead(i);if(o.title)addTaskObj(o);});atList=[];atRender("All saved.");render();$("atIn").value="";return;}
+  var c=e.target.closest("[data-at]"),i=+c.dataset.at;
+  if(a==="save"){var o=atRead(i);if(!o.title){return;}addTaskObj(o);atList.splice(i,1);atRender(atList.length?"Saved. "+atList.length+" left.":"Saved.");render();if(!atList.length)$("atIn").value="";}
+  else if(a==="drop"){atList.splice(i,1);atRender("");}
+});
+(function(){
+  var SR=window.SpeechRecognition||window.webkitSpeechRecognition,mic=$("atMic");
+  if(!SR){mic.style.display="none";return;}
+  var rec=null,on=false,base="";
+  mic.addEventListener("click",function(){
+    if(on){try{rec.stop();}catch(e){}return;}
+    try{rec=new SR();}catch(e){mic.style.display="none";return;}
+    rec.lang="en-IN";rec.interimResults=true;rec.continuous=false;base=$("atIn").value?$("atIn").value.trim()+" ":"";
+    rec.onresult=function(ev){var t="";for(var i=0;i<ev.results.length;i++)t+=ev.results[i][0].transcript;$("atIn").value=base+t;};
+    rec.onend=function(){on=false;mic.textContent="🎤 Speak";mic.classList.remove("nx");};
+    rec.onerror=function(){on=false;mic.textContent="🎤 Speak";mic.classList.remove("nx");atRender("The microphone did not work here. Use the microphone on your keyboard instead.");};
+    try{rec.start();on=true;mic.textContent="Stop";mic.classList.add("nx");}catch(e){}
+  });
+})();
+/* suggested tasks */
+function ldj(k){try{return JSON.parse(localStorage.getItem(k)||"[]")||[];}catch(e){return [];}}
+function sugList(){var x=ldj("vv-sugx");return ldj("vv-sug").filter(function(s){return x.indexOf(s.id)<0;});}
+function sugRender(){
+  var l=sugList(),b=$("sugBox");
+  if(!l.length){b.style.display="none";return;}
+  b.style.display="";
+  b.innerHTML='<details'+(S.sugOpen?" open":"")+' id="sugD"><summary><b>Suggested tasks</b> <small>('+l.length+')</small></summary>'+l.map(function(s){return '<div class="task" data-sg="'+esc(s.id)+'" style="display:block"><div class="t">'+esc(s.title)+'</div><div class="meta">'+esc(s.src||"")+(s.due?", due "+esc(s.due):"")+(s.note?" · "+esc(s.note):"")+'</div><div class="acts"><button type="button" class="btn nx" data-sa="add">Add as task</button><button type="button" class="btn" data-sa="no">Dismiss</button></div></div>';}).join("")+'</details>';
+}
+$("sugBox").addEventListener("toggle",function(e){if(e.target.id==="sugD")S.sugOpen=e.target.open;},true);
+$("sugBox").addEventListener("click",function(e){
+  var a=e.target.dataset.sa;if(!a)return;var c=e.target.closest("[data-sg]"),id=c.dataset.sg;
+  var s=sugList().filter(function(x){return x.id===id;})[0];if(!s)return;
+  if(a==="add")addTaskObj({title:s.title,biz:s.biz,type:s.type,due:s.due&&s.due>=today()?s.due:today(),note:s.note});
+  var x=ldj("vv-sugx");x.push(id);try{localStorage.setItem("vv-sugx",JSON.stringify(x.slice(-400)));}catch(er){}
+  var cg=gcfg();if(cg.url&&cg.key)procApi("sugdone",{id:id}).catch(function(){});
+  sugRender();if(a==="add")render();
+});
+function sugFetch(){
+  var c=gcfg();if(!c.url||!c.key)return;
+  procApi("sugget").then(function(j){if(!j||!j.ok||!j.items)return;try{localStorage.setItem("vv-sug",JSON.stringify(j.items));}catch(e){}sugRender();}).catch(function(){});
+}
+sugRender();setTimeout(sugFetch,5000);setInterval(function(){if(!document.hidden)sugFetch();},600000);
 
 /* ---- Orders sub-tabs and one-click print ---- */
 var oSubV="orders";
