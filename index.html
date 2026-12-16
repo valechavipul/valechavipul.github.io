@@ -351,7 +351,7 @@ function dnice(k){if(k==="Earlier")return k;var p=k.split("-").map(Number);retur
 function dateGroups(list,keyFn,fn,pre,desc,tagFn,defOpen){
   var keys=[],map={};
   list.forEach(function(x){var k=keyFn(x)||"Earlier";if(!map[k]){map[k]=[];keys.push(k);}map[k].push(x);});
-  keys.sort();if(desc)keys.reverse();var ei=keys.indexOf("Earlier");if(ei>-1){keys.splice(ei,1);keys.push("Earlier");}
+  keys.sort();var ei=keys.indexOf("Earlier");if(pre==="o"||pre==="p"){if(ei>-1){keys.splice(ei,1);keys.unshift("Earlier");}}else{if(desc)keys.reverse();if(ei>-1){keys.splice(ei,1);keys.push("Earlier");}}
   return keys.map(function(k){
     var id=pre+k,open=(id in S.gopen)?S.gopen[id]:defOpen(k),tg=tagFn(k);
     var cl="dd";if(pre==="o"){var tdy=today();cl="rg "+(k==="Earlier"||k<tdy?"ro":k===tdy?"rt":k===tomorrow()?"rm":"rx");}
