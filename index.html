@@ -514,6 +514,8 @@ function prtPanel(msg,links){
   }
   if(msg)h+='<p class="meta" id="prtMsg">'+msg+'</p>';
   if(links)h+='<div class="acts">'+links+'</div>';
+  var dn=printable().filter(function(o){return o.prtR&&o.prtS;}).reverse();
+  if(dn.length){h+='<h3 style="margin:14px 0 6px">Printed \u2713 <small>('+dn.length+')</small></h3><p class="meta">Both files printed. Tap to print again.</p>'+dn.map(function(o){return '<div class="prow" data-rid="'+esc(o.id)+'"><div class="pb"><div class="pt">'+esc(o.prod)+'</div><div class="ids"><span>Order '+esc(o.oid)+'</span></div><div class="acts"><button type="button" class="btn nx" data-rp="rec">Print record again</button><button type="button" class="btn nx" data-rp="stk">Print sticker again</button></div></div></div>';}).join("");}
   h+='</section>';
   $("prtBox").innerHTML=h;
 }
@@ -1280,6 +1282,7 @@ function onePrint(o,mode){
     oneBusy=false;
   }).catch(function(err){oneBusy=false;oneMsg('<span class="bad">'+esc(err.message||String(err))+'</span> <button type="button" class="btn" id="oneX">Close</button>');});
 }
+$("prtBox").addEventListener("click",function(e){var m=e.target.dataset.rp;if(!m)return;var r=e.target.closest("[data-rid]");if(!r)return;var o=S.orders.filter(function(x){return x.id===r.dataset.rid;})[0];if(o)onePrint(o,m);});
 $("oneMsg").addEventListener("click",function(e){if(e.target.id==="oneX")oneMsg("");});
 
 pkFill();
