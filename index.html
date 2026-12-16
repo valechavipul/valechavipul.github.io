@@ -340,7 +340,7 @@ var RST=["Return initiated","Received","Inspected","Closed"];
 function ld(k){try{return JSON.parse(localStorage.getItem(k))||[];}catch(e){return [];}}
 function sv(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}if(k==="vv-returns"||k==="vv-orders")shSched();}
 function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,5);}
-S.pick=null;S.orders=ld("vv-orders");S.img=(function(){try{return JSON.parse(localStorage.getItem("vv-img"))||{};}catch(e){return {};}})();S.returns=ld("vv-returns");
+S.pick=null;S.orders=ld("vv-orders");S.img=(function(){try{return JSON.parse(localStorage.getItem("vv-img"))||{};}catch(e){return {};}})();S.returns=ld("vv-returns");S.sus=(function(){try{return JSON.parse(localStorage.getItem("vv-sus"))||{};}catch(e){return {};}})();
 function bz(t){return S.biz==="all"||t.biz===S.biz;}
 function chip(x,c){return '<span class="tag '+(c||"")+'">'+esc(x)+'</span>';}
 function $(id){return document.getElementById(id);}
@@ -377,7 +377,8 @@ function oCard(o,n){
   var lf=leftTxt(o),late=!!(lf&&lf.bad);
   var h='<div class="task oc'+(late?" late":"")+(o.st===3?" done":"")+'" data-oid="'+o.id+'"><div class="body">'+(S.pick&&o.st===0&&oCtx==="p"?'<input class="chk" type="checkbox" data-pick="1" aria-label="Select this order"'+(S.pick[o.id]?" checked":"")+'>':"")+(skuImg(o.sku)?'<img class="oimg" loading="lazy" alt="" src="'+esc(skuImg(o.sku))+'">':"")+'<div class="t">'+(n?'<span class="num">'+n+'.</span> ':"")+esc(o.prod)+'</div>';
   h+='<div class="meta">'+esc(o.mkt)+" order "+esc(o.oid)+", ship by "+nice(o.by)+(o.price?", \u20b9"+esc(o.price):"")+(o.cod?", COD \u20b9"+esc(o.cod):"")+(o.sku?", SKU "+esc(o.sku):"")+'</div>';
-  h+=(Number(o.qty)>1?chip("QTY "+o.qty+" - pack "+o.qty+" pieces","qty multi"):chip("Qty 1","qty"))+chip(OST[o.st],"st")+(lf?chip(lf.t,lf.bad?"bad":""):"")+(o.ship?chip(o.ship):"")+(o.slot?chip("Pickup "+o.slot):"")+(o.fee?chip("Fee Rs "+o.fee):"")+(o.st>0&&hasDoc(o)?chip(o.prtR&&o.prtS?"Both printed":(o.prtR||o.prtS)?"Partly printed":"Label saved"):"");
+  h+=(Number(o.qty)>1?chip("QTY "+o.qty+" - pack "+o.qty+" pieces","qty multi"):chip("Qty 1","qty"))+chip(OST[o.st],"st")+(lf?chip(lf.t,lf.bad?"bad":""):"")+(o.ship?chip(o.ship):"")+(o.slot?chip("Pickup "+o.slot):"")+(o.fee?chip("Fee Rs "+o.fee):"")+(o.st>0&&hasDoc(o)?chip(o.prtR&&o.prtS?"Both printed":(o.prtR||o.prtS)?"Partly printed":"Label saved"):"")+(S.sus[o.oid]?chip("\u26a0 Suspicious","bad"):"");
+  if(S.sus[o.oid]&&S.sus[o.oid].why)h+='<div class="meta bad">Reason: '+esc(S.sus[o.oid].why)+'</div>';
   if(o.st>0){
     var fld=function(k,lab,ph){return o[k]?'<div><label>'+lab+'</label><div class="t" style="font-size:1rem">'+esc(o[k])+'</div></div>':'<div><label>'+lab+'</label><input data-of="'+k+'" placeholder="'+ph+'"></div>';};
     h+='<div class="grid">'+fld("inv","Invoice number","Not captured yet")+fld("awb","Tracking number (AWB)","Not captured yet")+'</div>';
@@ -389,6 +390,7 @@ function oCard(o,n){
   }
   if(o.st>0&&!hasDoc(o)&&o.mkt==="Amazon"&&/^\d{3}-\d{7}-\d{7}$/.test(o.oid||""))h+='<a class="btn nx" target="_blank" rel="noopener" href="https://sellercentral.amazon.in/easyship/print-documents?orderID='+encodeURIComponent(o.oid)+'">Reprint label and invoice on Amazon</a>';
   if(o.st>0&&hasDoc(o))h+='<button class="btn nx" data-a="prec" type="button">Print record'+(o.prtR?" \u2713":"")+'</button><button class="btn nx" data-a="pstk" type="button">Print sticker'+(o.prtS?" \u2713":"")+'</button>';
+  h+='<button class="btn" data-a="sus" type="button">'+(S.sus[o.oid]?"Remove suspicious tag":"Mark suspicious")+'</button>';
   if(o.st>0)h+='<button class="btn" data-a="back">Undo last step</button>';
   h+='</div></div></div>';
   return h;
@@ -494,7 +496,7 @@ $("procBox").addEventListener("click",function(e){
   if(a==="close"){procStop();procReset();}
   else if(a==="send"){S.pick=null;renderOrders();procSend();}
   else if(a==="no"){procManual(procList);}
-  else if(a==="picksall"){pendingOrders().forEach(function(o){S.pick[o.id]=true;});renderOrders();pickBar();}
+  else if(a==="picksall"){pendingOrders().forEach(function(o){if(!S.sus[o.oid])S.pick[o.id]=true;});renderOrders();pickBar();}
   else if(a==="pickcancel"){procReset();}
   else if(a==="picksend"){var l=pendingOrders().filter(function(o){return S.pick&&S.pick[o.id];});if(l.length){procAsk(l);}}
   else if(a==="cancelreq"){procApi("cancel").then(function(j){if(j&&j.req){procReq=j.req;procShow();}procStop();}).catch(function(){});}
@@ -607,7 +609,7 @@ function renderOrders(){
 }
 $("oWrap").addEventListener("change",function(e){
   var c0=e.target.closest(".task");
-  if(e.target.dataset.pick&&c0&&S.pick){S.pick[c0.dataset.oid]=e.target.checked;pickBar();return;}
+  if(e.target.dataset.pick&&c0&&S.pick){var po=S.orders.filter(function(x){return x.id===c0.dataset.oid;})[0];if(e.target.checked&&po&&S.sus[po.oid]&&!window.confirm("This order is marked suspicious"+(S.sus[po.oid].why?" ("+S.sus[po.oid].why+")":"")+". Process it anyway?")){e.target.checked=false;return;}S.pick[c0.dataset.oid]=e.target.checked;pickBar();return;}
   var f=e.target.dataset.of,c=e.target.closest(".task");if(!f||!c)return;
   var o=S.orders.filter(function(x){return x.id===c.dataset.oid;})[0];if(!o)return;
   o[f]=e.target.value.trim();sv("vv-orders",S.orders);
@@ -632,6 +634,12 @@ $("oWrap").addEventListener("click",function(e){
   var a=e.target.dataset.a,c=e.target.closest(".task");if(!a||!c)return;
   var o=S.orders.filter(function(x){return x.id===c.dataset.oid;})[0];if(!o)return;
   if(a==="prec"||a==="pstk"){onePrint(o,a==="prec"?"rec":"stk");return;}
+  if(a==="sus"){
+    if(S.sus[o.oid])delete S.sus[o.oid];
+    else{var w=window.prompt("Why is this order suspicious? (short reason, optional)","");if(w===null)return;S.sus[o.oid]={why:(w||"").trim(),ts:Date.now()};if(S.pick)S.pick[o.id]=false;}
+    try{localStorage.setItem("vv-sus",JSON.stringify(S.sus));}catch(er){}
+    renderOrders();if(S.pick)pickBar();render();return;
+  }
   if(a==="next"&&o.st<3)o.st++;
   else if(a==="back"&&o.st>0)o.st--;
 
