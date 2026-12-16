@@ -82,7 +82,7 @@ details summary{cursor:pointer;font-weight:800;margin:22px 0 8px}
 .views{display:flex;gap:6px;margin-bottom:16px;padding-bottom:12px;border-bottom:2px solid var(--line)}
 .vtab{flex:1;border:0;background:transparent;color:var(--mute);padding:9px 6px;border-radius:6px;font:inherit;font-weight:800;cursor:pointer}
 .vtab[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
-.tag.bad{color:var(--danger);border-color:var(--danger)}
+.susbox{border:1px solid var(--danger);border-left:8px solid var(--danger);border-radius:8px;margin:0 0 14px;overflow:hidden;background:var(--surface)}.sushd{background:var(--danger);color:#fff;font-weight:700;padding:8px 12px}.susbox .task{border:0;border-top:1px solid var(--line);border-radius:0;margin:0}.tag.bad{color:var(--danger);border-color:var(--danger)}
 .tag.st{color:var(--ink);background:var(--bg)}
 .tag.qty{color:var(--ink);background:#fff}
 .tag.qty.multi{background:var(--danger);border-color:var(--danger);color:#fff;font-size:.95rem}
@@ -390,7 +390,6 @@ function oCard(o,n){
   }
   if(o.st>0&&!hasDoc(o)&&o.mkt==="Amazon"&&/^\d{3}-\d{7}-\d{7}$/.test(o.oid||""))h+='<a class="btn nx" target="_blank" rel="noopener" href="https://sellercentral.amazon.in/easyship/print-documents?orderID='+encodeURIComponent(o.oid)+'">Reprint label and invoice on Amazon</a>';
   if(o.st>0&&hasDoc(o))h+='<button class="btn nx" data-a="prec" type="button">Print record'+(o.prtR?" \u2713":"")+'</button><button class="btn nx" data-a="pstk" type="button">Print sticker'+(o.prtS?" \u2713":"")+'</button>';
-  h+='<button class="btn" data-a="sus" type="button">'+(S.sus[o.oid]?"Remove suspicious tag":"Mark suspicious")+'</button>';
   if(o.st>0)h+='<button class="btn" data-a="back">Undo last step</button>';
   h+='</div></div></div>';
   return h;
@@ -424,6 +423,14 @@ function mergeRes(res){
     if(/^https:\/\/m\.media-amazon\.com\//.test(u)&&S.img[sku]!==u){S.img[sku]=u;ci=true;}
   });
   if(ci){try{localStorage.setItem("vv-img",JSON.stringify(S.img));}catch(e){}ch=true;}
+  var cs=false;
+  Object.keys(res||{}).forEach(function(k){
+    if(k.indexOf("SUS:")!==0)return;
+    var id=k.slice(4),r=res[k]||{},w=(r.note||"").trim();
+    if(r.st==="failed"||!w){if(S.sus[id]){delete S.sus[id];cs=true;}}
+    else if(!S.sus[id]||S.sus[id].why!==w){S.sus[id]={why:w,ts:Date.now(),auto:true};cs=true;}
+  });
+  if(cs){try{localStorage.setItem("vv-sus",JSON.stringify(S.sus));}catch(e){}ch=true;}
   Object.keys(res||{}).forEach(function(oid){
     var r=res[oid];if(!r)return;
     var shipped=r.st==="skipped"&&/already (shipped|picked|handed)/i.test(r.note||"");
@@ -597,15 +604,17 @@ function renderOrders(){
   var done=l.filter(function(o){return o.st>=1;});
   var lab=function(k){return k==="Earlier"?"Overdue":k<td?"Overdue":k===td?"Ship today":k===tm?"Ship tomorrow":"";},opn=function(k){return k<=tm;};
   oCtx="o";
-  var h=pend.length?dateGroups(pend,function(o){return o.by;},oCard,"o",true,lab,opn):'<div class="empty">Nothing waiting for a pickup. New Amazon orders appear here by themselves.</div>';
+  var susL=pend.filter(function(o){return S.sus[o.oid];});pend=pend.filter(function(o){return !S.sus[o.oid];});
+  var susH=function(){return susL.length?'<div class="susbox"><div class="sushd">\u26a0 Suspicious orders ('+susL.length+')</div>'+susL.map(function(o,i){return oCard(o,i+1);}).join("")+'</div>':"";};
+  var h=susH()+(pend.length?dateGroups(pend,function(o){return o.by;},oCard,"o",true,lab,opn):(susL.length?"":'<div class="empty">Nothing waiting for a pickup. New Amazon orders appear here by themselves.</div>'));
   if(done.length)h+='<details class="dg rg rc" data-g="o-done"'+(("o-done" in S.gopen&&S.gopen["o-done"])?" open":"")+'><summary>Pickup scheduled or handed over <small>('+done.length+')</small></summary>'+dateGroups(done,function(o){return o.by;},oCard,"od",true,function(){return "";},function(){return false;})+'</details>';
   $("oList").innerHTML=h;
   oCtx="p";
-  $("pList").innerHTML=pend.length?dateGroups(pend,function(o){return o.by;},oCard,"p",true,lab,opn):'<div class="empty">Nothing waiting for a pickup. Every order has a pickup scheduled.</div>';
+  $("pList").innerHTML=susH()+(pend.length?dateGroups(pend,function(o){return o.by;},oCard,"p",true,lab,opn):(susL.length?"":'<div class="empty">Nothing waiting for a pickup. Every order has a pickup scheduled.</div>'));
   oCtx="o";
   var q=printQueue().length;
   var set=function(k,t){var b=document.querySelector('#oSub [data-s="'+k+'"]');if(b)b.textContent=t;};
-  set("orders","Orders ("+l.length+")");set("process","Process ("+pend.length+")");set("print","Print ("+q+")");
+  set("orders","Orders ("+l.length+")");set("process","Process ("+(pend.length+susL.length)+")");set("print","Print ("+q+")");
 }
 $("oWrap").addEventListener("change",function(e){
   var c0=e.target.closest(".task");
