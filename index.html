@@ -82,7 +82,7 @@ details summary{cursor:pointer;font-weight:800;margin:22px 0 8px}
 .views{display:flex;gap:6px;margin-bottom:16px;padding-bottom:12px;border-bottom:2px solid var(--line)}
 .vtab{flex:1;border:0;background:transparent;color:var(--mute);padding:9px 6px;border-radius:6px;font:inherit;font-weight:800;cursor:pointer}
 .vtab[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
-.susbox{border:1px solid var(--danger);border-left:8px solid var(--danger);border-radius:8px;margin:0 0 14px;overflow:hidden;background:var(--surface)}.sushd{background:var(--danger);color:#fff;font-weight:700;padding:8px 12px}.susbox .task{border:0;border-top:1px solid var(--line);border-radius:0;margin:0}.tag.bad{color:var(--danger);border-color:var(--danger)}
+.susln{background:var(--danger);color:#fff;font-weight:700;font-size:.9rem;padding:5px 10px;border-radius:6px 6px 0 0}.susbox{border:1px solid var(--danger);border-left:8px solid var(--danger);border-radius:8px;margin:0 0 14px;overflow:hidden;background:var(--surface)}.sushd{background:var(--danger);color:#fff;font-weight:700;padding:8px 12px}.susbox .task{border:0;border-top:1px solid var(--line);border-radius:0;margin:0}.tag.bad{color:var(--danger);border-color:var(--danger)}
 .tag.st{color:var(--ink);background:var(--bg)}
 .tag.qty{color:var(--ink);background:#fff}
 .tag.qty.multi{background:var(--danger);border-color:var(--danger);color:#fff;font-size:.95rem}
@@ -375,10 +375,9 @@ function leftTxt(o){
 var oCtx="o";
 function oCard(o,n){
   var lf=leftTxt(o),late=!!(lf&&lf.bad);
-  var h='<div class="task oc'+(late?" late":"")+(o.st===3?" done":"")+'" data-oid="'+o.id+'"><div class="body">'+(S.pick&&o.st===0&&oCtx==="p"?'<input class="chk" type="checkbox" data-pick="1" aria-label="Select this order"'+(S.pick[o.id]?" checked":"")+'>':"")+(skuImg(o.sku)?'<img class="oimg" loading="lazy" alt="" src="'+esc(skuImg(o.sku))+'">':"")+'<div class="t">'+(n?'<span class="num">'+n+'.</span> ':"")+esc(o.prod)+'</div>';
+  var h='<div class="task oc'+(late?" late":"")+(o.st===3?" done":"")+'" data-oid="'+o.id+'">'+(S.sus[o.oid]?'<div class="susln">\u26a0 Suspicious: '+esc(S.sus[o.oid].why||"check this order")+'</div>':"")+'<div class="body">'+(S.pick&&o.st===0&&oCtx==="p"?'<input class="chk" type="checkbox" data-pick="1" aria-label="Select this order"'+(S.pick[o.id]?" checked":"")+'>':"")+(skuImg(o.sku)?'<img class="oimg" loading="lazy" alt="" src="'+esc(skuImg(o.sku))+'">':"")+'<div class="t">'+(n?'<span class="num">'+n+'.</span> ':"")+esc(o.prod)+'</div>';
   h+='<div class="meta">'+esc(o.mkt)+" order "+esc(o.oid)+", ship by "+nice(o.by)+(o.price?", \u20b9"+esc(o.price):"")+(o.cod?", COD \u20b9"+esc(o.cod):"")+(o.sku?", SKU "+esc(o.sku):"")+'</div>';
-  h+=(Number(o.qty)>1?chip("QTY "+o.qty+" - pack "+o.qty+" pieces","qty multi"):chip("Qty 1","qty"))+chip(OST[o.st],"st")+(lf?chip(lf.t,lf.bad?"bad":""):"")+(o.ship?chip(o.ship):"")+(o.slot?chip("Pickup "+o.slot):"")+(o.fee?chip("Fee Rs "+o.fee):"")+(o.st>0&&hasDoc(o)?chip(o.prtR&&o.prtS?"Both printed":(o.prtR||o.prtS)?"Partly printed":"Label saved"):"")+(S.sus[o.oid]?chip("\u26a0 Suspicious","bad"):"");
-  if(S.sus[o.oid]&&S.sus[o.oid].why)h+='<div class="meta bad">Reason: '+esc(S.sus[o.oid].why)+'</div>';
+  h+=(Number(o.qty)>1?chip("QTY "+o.qty+" - pack "+o.qty+" pieces","qty multi"):chip("Qty 1","qty"))+chip(OST[o.st],"st")+(lf?chip(lf.t,lf.bad?"bad":""):"")+(o.ship?chip(o.ship):"")+(o.slot?chip("Pickup "+o.slot):"")+(o.fee?chip("Fee Rs "+o.fee):"")+(o.st>0&&hasDoc(o)?chip(o.prtR&&o.prtS?"Both printed":(o.prtR||o.prtS)?"Partly printed":"Label saved"):"");
   if(o.st>0){
     var fld=function(k,lab,ph){return o[k]?'<div><label>'+lab+'</label><div class="t" style="font-size:1rem">'+esc(o[k])+'</div></div>':'<div><label>'+lab+'</label><input data-of="'+k+'" placeholder="'+ph+'"></div>';};
     h+='<div class="grid">'+fld("inv","Invoice number","Not captured yet")+fld("awb","Tracking number (AWB)","Not captured yet")+'</div>';
@@ -604,8 +603,7 @@ function renderOrders(){
   var done=l.filter(function(o){return o.st>=1;});
   var lab=function(k){return k==="Earlier"?"Overdue":k<td?"Overdue":k===td?"Ship today":k===tm?"Ship tomorrow":"";},opn=function(k){return k<=tm;};
   oCtx="o";
-  var susL=pend.filter(function(o){return S.sus[o.oid];});pend=pend.filter(function(o){return !S.sus[o.oid];});
-  var susH=function(){return susL.length?'<div class="susbox"><div class="sushd">\u26a0 Suspicious orders ('+susL.length+')</div>'+susL.map(function(o,i){return oCard(o,i+1);}).join("")+'</div>':"";};
+  var susL=[],susH=function(){return "";};
   var h=susH()+(pend.length?dateGroups(pend,function(o){return o.by;},oCard,"o",true,lab,opn):(susL.length?"":'<div class="empty">Nothing waiting for a pickup. New Amazon orders appear here by themselves.</div>'));
   if(done.length)h+='<details class="dg rg rc" data-g="o-done"'+(("o-done" in S.gopen&&S.gopen["o-done"])?" open":"")+'><summary>Pickup scheduled or handed over <small>('+done.length+')</small></summary>'+dateGroups(done,function(o){return o.by;},oCard,"od",true,function(){return "";},function(){return false;})+'</details>';
   $("oList").innerHTML=h;
