@@ -446,6 +446,14 @@ function mergeRes(res){
 }
 function procStop(){if(procTimer){clearInterval(procTimer);procTimer=null;}}
 function ago(ms){var m=Math.round((Date.now()-ms)/60000);return m<1?"just now":m+" min ago";}
+function nextCheck(){
+  var d=new Date(),m=d.getHours()*60+d.getMinutes(),sl=[5,20,35,50],best=null,day=0;
+  for(var h=10;h<=17&&best===null;h++)for(var i=0;i<4;i++){var t=h*60+sl[i];if(t>m){best=t;break;}}
+  if(best===null){best=10*60+5;day=1;}
+  var hh=Math.floor(best/60),mm=best%60,txt=(hh%12||12)+":"+(mm<10?"0":"")+mm+(hh>=12?" pm":" am");
+  if(day)return "Claude checks again tomorrow at "+txt+".";
+  var mins=best-m;return "Claude picks this up at "+txt+" (in "+mins+" min).";
+}
 function procShow(){
   var r=procReq;if(!r||!$("procBox"))return;
   var tot=r.orders.length,cnt={booked:0,ship:0,skip:0,fail:0,wait:0},last=Math.max(r.ts||0,r.cts||0,r.sts||0),rows=[];
@@ -469,7 +477,7 @@ function procShow(){
   h+='<div class="pst '+st4+'">'+(st4==="d"?"\u2713 ":"\u25cb ")+'Done</div>';
   h+='<div class="pbar"><i style="width:'+pct+'%"></i></div>';
   h+='<p class="meta" style="margin:0">'+fin+' of '+tot+' finished: '+cnt.booked+' booked, '+cnt.ship+' already shipped, '+cnt.skip+' skipped, '+cnt.fail+' failed.'+(live?' Last update '+ago(last)+'.':'')+'</p>';
-  if(r.status==="waiting"&&age>=2)h+='<p class="bad"><b>Nobody has picked this up for '+age+' minutes.</b> Tell Claude in chat to book now, or book them yourself.</p><div class="acts"><button type="button" class="btn nx" data-p="selfbook">Book myself</button></div>';
+  if(r.status==="waiting"){h+='<p class="meta" style="margin:6px 0"><b>'+nextCheck()+'</b></p>';if(age>=20)h+='<p class="bad"><b>Not picked up for '+age+' minutes.</b> Check that the accountant PC is on, or book them yourself.</p>';h+='<div class="acts"><button type="button" class="btn nx" data-p="selfbook">Book myself</button></div>';}
   var show=rows.length<=10?rows:rows.filter(function(x){return !x.w&&!x.sh;});
   h+=show.map(function(x){return '<div class="task"><div class="body"><div class="t">'+esc(x.prod)+'</div><div class="meta">'+esc(x.o.oid)+'</div><div class="meta"><b>'+esc(x.t)+'</b></div></div></div>';}).join("");
   h+='<div class="acts">';
@@ -515,7 +523,7 @@ function hasDoc(o){return S.docs.indexOf(o.oid)>-1;}
 var prtSel={},prtUrls=[];
 function printQueue(){return printable().filter(function(o){return !(o.prtR&&o.prtS);});}
 S.orders.forEach(function(o){if(o.prt&&o.prtR===undefined){o.prtR=true;o.prtS=true;}});
-function printable(){return S.orders.filter(function(o){return bz(o)&&o.st>=1&&hasDoc(o)&&(o.by||"9")>="2026-12-14";}).sort(function(a,b){return a.by<b.by?-1:1;});}
+function printable(){return S.orders.filter(function(o){return bz(o)&&o.st===1&&hasDoc(o)&&(o.by||"9")>="2026-12-14";}).sort(function(a,b){return a.by<b.by?-1:1;});}
 function prtPanel(msg,links){
   var l=printQueue(),n=Object.keys(prtSel).filter(function(k){return prtSel[k]&&l.some(function(o){return o.id===k;});}).length;
   var h='<section class="panel"><h2 style="margin-top:0">Newly shipped, not fully printed</h2>';
