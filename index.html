@@ -400,7 +400,7 @@ function procAsk(list){
   procList=list;
   var n=list.length,c=gcfg();
   if(!c.url||!c.key){$("procBox").innerHTML='<section class="panel"><b>The email link is not set up on this phone.</b><p class="meta">Open the Returns tab, paste your link and key, then try again.</p><div class="acts"><button type="button" class="btn" data-p="close">Close</button></div></section>';return;}
-  $("procBox").innerHTML='<section class="panel"><p style="margin-top:0"><b>Claude open?</b> <span class="meta">('+n+' order'+(n>1?"s":"")+')</span></p><div class="acts"><button type="button" class="btn nx" data-p="send">Yes</button><button type="button" class="btn" data-p="no">No</button></div><p class="meta" id="procMsg"></p></section>';
+  $("procBox").innerHTML='<section class="panel"><p style="margin-top:0"><b>Send for booking?</b> <span class="meta">('+n+' order'+(n>1?"s":"")+')</span></p><p class="meta">Claude books only while it is working for you. If nobody picks it up in 2 minutes, you get the booking links.</p><div class="acts"><button type="button" class="btn nx" data-p="send">Yes</button><button type="button" class="btn" data-p="no">No</button></div><p class="meta" id="procMsg"></p></section>';
 }
 function procManual(list){
   $("procBox").innerHTML='<section class="panel"><p style="margin-top:0"><b>Do these manually.</b> Book each pickup in Seller Central, then print the label and invoice.</p>'+list.map(function(o,i){return '<div class="task"><div class="body"><div class="t"><span class="num">'+(i+1)+'.</span> '+esc(o.prod)+'</div><div class="meta">'+esc(o.oid)+', ship by '+nice(o.by)+'</div>'+(/^\d{3}-\d{7}-\d{7}$/.test(o.oid||"")?'<div class="acts"><a class="btn nx" target="_blank" rel="noopener" href="https://sellercentral.amazon.in/easyship/schedule?orderID='+encodeURIComponent(o.oid)+'">Schedule pickup on Amazon</a></div>':"")+'</div></div>';}).join("")+'<div class="acts"><button type="button" class="btn" data-p="close">Close</button></div></section>';
@@ -469,7 +469,7 @@ function procShow(){
   h+='<div class="pst '+st4+'">'+(st4==="d"?"\u2713 ":"\u25cb ")+'Done</div>';
   h+='<div class="pbar"><i style="width:'+pct+'%"></i></div>';
   h+='<p class="meta" style="margin:0">'+fin+' of '+tot+' finished: '+cnt.booked+' booked, '+cnt.ship+' already shipped, '+cnt.skip+' skipped, '+cnt.fail+' failed.'+(live?' Last update '+ago(last)+'.':'')+'</p>';
-  if(r.status==="waiting"&&age>=2)h+='<p class="bad"><b>Claude has not picked this up for '+age+' minutes. Is your computer on and Claude open?</b></p>';
+  if(r.status==="waiting"&&age>=2)h+='<p class="bad"><b>Nobody has picked this up for '+age+' minutes.</b> Tell Claude in chat to book now, or book them yourself.</p><div class="acts"><button type="button" class="btn nx" data-p="selfbook">Book myself</button></div>';
   var show=rows.length<=10?rows:rows.filter(function(x){return !x.w&&!x.sh;});
   h+=show.map(function(x){return '<div class="task"><div class="body"><div class="t">'+esc(x.prod)+'</div><div class="meta">'+esc(x.o.oid)+'</div><div class="meta"><b>'+esc(x.t)+'</b></div></div></div>';}).join("");
   h+='<div class="acts">';
@@ -506,6 +506,7 @@ $("procBox").addEventListener("click",function(e){
   else if(a==="picksall"){pendingOrders().forEach(function(o){if(!S.sus[o.oid])S.pick[o.id]=true;});renderOrders();pickBar();}
   else if(a==="pickcancel"){procReset();}
   else if(a==="picksend"){var l=pendingOrders().filter(function(o){return S.pick&&S.pick[o.id];});if(l.length){procAsk(l);}}
+  else if(a==="selfbook"){var l=(procReq?procReq.orders:[]).map(function(q){return S.orders.filter(function(z){return z.oid===q.oid;})[0];}).filter(Boolean);procApi("cancel").catch(function(){});procStop();procManual(l);}
   else if(a==="cancelreq"){procApi("cancel").then(function(j){if(j&&j.req){procReq=j.req;procShow();}procStop();}).catch(function(){});}
 });
 S.docs=(function(){try{return JSON.parse(localStorage.getItem("vv-docs"))||[];}catch(e){return [];}})();
