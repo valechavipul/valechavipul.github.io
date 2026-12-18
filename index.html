@@ -82,7 +82,8 @@ details summary{cursor:pointer;font-weight:800;margin:22px 0 8px}
 .views{display:flex;gap:6px;margin-bottom:16px;padding-bottom:12px;border-bottom:2px solid var(--line)}
 .vtab{flex:1;border:0;background:transparent;color:var(--mute);padding:9px 6px;border-radius:6px;font:inherit;font-weight:800;cursor:pointer}
 .vtab[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
-.hand{display:flex;align-items:center;gap:8px;font-weight:600;padding:6px 4px}.hand input{width:22px;height:22px}.susln{background:var(--danger);color:#fff;font-weight:700;font-size:.9rem;padding:5px 10px;border-radius:6px 6px 0 0}.susbox{border:1px solid var(--danger);border-left:8px solid var(--danger);border-radius:8px;margin:0 0 14px;overflow:hidden;background:var(--surface)}.sushd{background:var(--danger);color:#fff;font-weight:700;padding:8px 12px}.susbox .task{border:0;border-top:1px solid var(--line);border-radius:0;margin:0}.tag.bad{color:var(--danger);border-color:var(--danger)}
+.hand{display:flex;align-items:center;gap:8px;font-weight:600;padding:6px 4px}.hand input{width:22px;height:22px}.cxln{background:#222;color:#fff;font-weight:700;font-size:.9rem;padding:5px 10px;border-radius:6px 6px 0 0}
+.susln{background:var(--danger);color:#fff;font-weight:700;font-size:.9rem;padding:5px 10px;border-radius:6px 6px 0 0}.susbox{border:1px solid var(--danger);border-left:8px solid var(--danger);border-radius:8px;margin:0 0 14px;overflow:hidden;background:var(--surface)}.sushd{background:var(--danger);color:#fff;font-weight:700;padding:8px 12px}.susbox .task{border:0;border-top:1px solid var(--line);border-radius:0;margin:0}.tag.bad{color:var(--danger);border-color:var(--danger)}
 .tag.st{color:var(--ink);background:var(--bg)}
 .tag.qty{color:var(--ink);background:#fff}
 .tag.qty.multi{background:var(--danger);border-color:var(--danger);color:#fff;font-size:.95rem}
@@ -340,7 +341,7 @@ var RST=["Return initiated","Received","Inspected","Closed"];
 function ld(k){try{return JSON.parse(localStorage.getItem(k))||[];}catch(e){return [];}}
 function sv(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}if(k==="vv-returns"||k==="vv-orders")shSched();}
 function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,5);}
-S.pick=null;S.orders=ld("vv-orders");S.img=(function(){try{return JSON.parse(localStorage.getItem("vv-img"))||{};}catch(e){return {};}})();S.returns=ld("vv-returns");S.sus=(function(){try{return JSON.parse(localStorage.getItem("vv-sus"))||{};}catch(e){return {};}})();
+S.pick=null;S.orders=ld("vv-orders");S.img=(function(){try{return JSON.parse(localStorage.getItem("vv-img"))||{};}catch(e){return {};}})();S.returns=ld("vv-returns");S.sus=(function(){try{return JSON.parse(localStorage.getItem("vv-sus"))||{};}catch(e){return {};}})();S.cxl=(function(){try{return JSON.parse(localStorage.getItem("vv-cxl"))||{};}catch(e){return {};}})();
 function bz(t){return S.biz==="all"||t.biz===S.biz;}
 function chip(x,c){return '<span class="tag '+(c||"")+'">'+esc(x)+'</span>';}
 function $(id){return document.getElementById(id);}
@@ -375,7 +376,7 @@ function leftTxt(o){
 var oCtx="o";
 function oCard(o,n){
   var lf=leftTxt(o),late=!!(lf&&lf.bad);
-  var h='<div class="task oc'+(late?" late":"")+(o.st===3?" done":"")+'" data-oid="'+o.id+'">'+(S.sus[o.oid]?'<div class="susln">\u26a0 Suspicious: '+esc(S.sus[o.oid].why||"check this order")+'</div>':"")+'<div class="body">'+(S.pick&&o.st===0&&oCtx==="p"?'<input class="chk" type="checkbox" data-pick="1" aria-label="Select this order"'+(S.pick[o.id]?" checked":"")+'>':"")+(skuImg(o.sku)?'<img class="oimg" loading="lazy" alt="" src="'+esc(skuImg(o.sku))+'">':"")+'<div class="t">'+(n?'<span class="num">'+n+'.</span> ':"")+esc(o.prod)+'</div>';
+  var h='<div class="task oc'+(late?" late":"")+(o.st===3?" done":"")+'" data-oid="'+o.id+'">'+(S.cxl[o.oid]?'<div class="cxln">\u26d4 Cancelled by buyer. Do not ship.</div>':S.sus[o.oid]?'<div class="susln">\u26a0 Suspicious: '+esc(S.sus[o.oid].why||"check this order")+'</div>':"")+'<div class="body">'+(S.pick&&o.st===0&&oCtx==="p"?'<input class="chk" type="checkbox" data-pick="1" aria-label="Select this order"'+(S.pick[o.id]?" checked":"")+'>':"")+(skuImg(o.sku)?'<img class="oimg" loading="lazy" alt="" src="'+esc(skuImg(o.sku))+'">':"")+'<div class="t">'+(n?'<span class="num">'+n+'.</span> ':"")+esc(o.prod)+'</div>';
   h+='<div class="meta">'+esc(o.mkt)+" order "+esc(o.oid)+", ship by "+nice(o.by)+(o.sku?", SKU "+esc(o.sku):"")+'</div>';
   h+=(Number(o.qty)>1?chip("QTY "+o.qty+" - pack "+o.qty+" pieces","qty multi"):chip("Qty 1","qty"))+chip(OST[o.st],"st")+(lf?chip(lf.t,lf.bad?"bad":""):"")+(o.ship&&/prime|same|next/i.test(o.ship)?chip(o.ship):"")+(o.slot?chip("Pickup "+o.slot):"")+(o.fee?chip("Fee Rs "+o.fee):"")+(o.st>0&&hasDoc(o)?chip(o.prtR&&o.prtS?"Both printed":(o.prtR||o.prtS)?"Partly printed":"Label saved"):"");
   if(o.st>0){
@@ -389,12 +390,12 @@ function oCard(o,n){
   }
   if(o.st>0&&!hasDoc(o)&&o.mkt==="Amazon"&&/^\d{3}-\d{7}-\d{7}$/.test(o.oid||""))h+='<a class="btn nx" target="_blank" rel="noopener" href="https://sellercentral.amazon.in/easyship/print-documents?orderID='+encodeURIComponent(o.oid)+'">Reprint label and invoice on Amazon</a>';
   if(o.st>0&&hasDoc(o))h+='<button class="btn nx" data-a="prec" type="button">Print record'+(o.prtR?" \u2713":"")+'</button><button class="btn nx" data-a="pstk" type="button">Print sticker'+(o.prtS?" \u2713":"")+'</button>';
-  if(o.st===1)h+='<label class="hand"><input type="checkbox" data-hand="1"> Handed over to courier</label>';
+  if(o.st===1&&!S.cxl[o.oid])h+='<label class="hand"><input type="checkbox" data-hand="1"> Handed over to courier</label>';
   if(o.st>0)h+='<button class="btn" data-a="back">Undo last step</button>';
   h+='</div></div></div>';
   return h;
 }
-function pendingOrders(){return S.orders.filter(function(o){return bz(o)&&o.st===0;}).sort(function(a,b){return a.by<b.by?-1:1;});}
+function pendingOrders(){return S.orders.filter(function(o){return bz(o)&&o.st===0&&!S.cxl[o.oid];}).sort(function(a,b){return a.by<b.by?-1:1;});}
 var procList=[];
 function procAsk(list){
   procList=list;
@@ -415,6 +416,10 @@ function procApi(act,body){
   if(body)return fetch(c.url,{method:"POST",body:JSON.stringify(Object.assign({key:c.key,action:act},body))}).then(function(r){return r.json();});
   return fetch(c.url+(c.url.indexOf("?")<0?"?":"&")+"key="+encodeURIComponent(c.key)+"&action="+act,{cache:"no-store"}).then(function(r){return r.json();});
 }
+function mergeCxl(list){
+  var cx=false;(list||[]).forEach(function(id){if(id&&!S.cxl[id]){S.cxl[id]=Date.now();cx=true;}});
+  if(cx){try{localStorage.setItem("vv-cxl",JSON.stringify(S.cxl));}catch(e){}render();}
+}
 function mergeRes(res){
   var ch=false,ci=false;
   Object.keys(res||{}).forEach(function(k){
@@ -431,6 +436,12 @@ function mergeRes(res){
     else if(!S.sus[id]||S.sus[id].why!==w){S.sus[id]={why:w,ts:Date.now(),auto:true};cs=true;}
   });
   if(cs){try{localStorage.setItem("vv-sus",JSON.stringify(S.sus));}catch(e){}ch=true;}
+  var cx=false;
+  Object.keys(res||{}).forEach(function(k){
+    if(k.indexOf("CXL:")!==0)return;
+    var id=k.slice(4);if(!S.cxl[id]){S.cxl[id]=Date.now();cx=true;}
+  });
+  if(cx){try{localStorage.setItem("vv-cxl",JSON.stringify(S.cxl));}catch(e){}ch=true;}
   Object.keys(res||{}).forEach(function(oid){
     var r=res[oid];if(!r)return;
     var shipped=r.st==="skipped"&&/already (shipped|picked|handed)/i.test(r.note||"");
@@ -523,7 +534,7 @@ function hasDoc(o){return S.docs.indexOf(o.oid)>-1;}
 var prtSel={},prtUrls=[];
 function printQueue(){return printable().filter(function(o){return !(o.prtR&&o.prtS);});}
 S.orders.forEach(function(o){if(o.prt&&o.prtR===undefined){o.prtR=true;o.prtS=true;}});
-function printable(){return S.orders.filter(function(o){return bz(o)&&o.st===1&&hasDoc(o)&&(o.by||"9")>="2026-12-14";}).sort(function(a,b){return a.by<b.by?-1:1;});}
+function printable(){return S.orders.filter(function(o){return bz(o)&&o.st===1&&!S.cxl[o.oid]&&hasDoc(o)&&(o.by||"9")>="2026-12-14";}).sort(function(a,b){return a.by<b.by?-1:1;});}
 function prtPanel(msg,links){
   var l=printQueue(),n=Object.keys(prtSel).filter(function(k){return prtSel[k]&&l.some(function(o){return o.id===k;});}).length;
   var h='<section class="panel"><h2 style="margin-top:0">Newly shipped, not fully printed</h2>';
@@ -609,9 +620,9 @@ $("prtBox").addEventListener("click",function(e){
 });
 function renderOrders(){
   var l=S.orders.filter(bz),td=today(),tm=tomorrow();
-  var pend=l.filter(function(o){return o.st===0;});
-  var sched=l.filter(function(o){return o.st===1;});
-  var done=l.filter(function(o){return o.st>=2;});
+  var pend=l.filter(function(o){return o.st===0&&!S.cxl[o.oid];});
+  var sched=l.filter(function(o){return o.st===1&&!S.cxl[o.oid];});
+  var done=l.filter(function(o){return o.st>=2||S.cxl[o.oid];});
   var lab=function(k){return k==="Earlier"?"Overdue":k<td?"Overdue":k===td?"Ship today":k===tm?"Ship tomorrow":"";},opn=function(k){return k<=tm;};
   oCtx="o";
   var susL=[],susH=function(){return "";};
@@ -1029,7 +1040,7 @@ function fetchReturns(quiet){
     var srcO={};(j.orders||[]).forEach(function(it){srcO[it.oid]=1;});
     S.orders=S.orders.filter(function(o){return (!oldO[o.oid]&&(o.by||"9")>=OCUT)&&(hasDoc(o)||(!(j.orders||[]).length||srcO[o.oid]));});
     if(addedO||S.orders.length!==n0)sv("vv-orders",S.orders);
-    mergeRes(j.res);
+    mergeRes(j.res);mergeCxl(j.cxl);
     if(j.req&&(j.req.status==="waiting"||j.req.status==="working")&&!procTimer&&!S.pick){procReq=j.req;procRes=j.res||{};procShow();procTimer=setInterval(procPoll,10000);}
     (j.otps||[]).forEach(function(o){
       if(o.date!==td)return;
@@ -1049,7 +1060,7 @@ function fetchReturns(quiet){
 }
 /* ---- while Gmail is blocked: take orders, documents and booking status from the Drive sheets instead ---- */
 function offlineSync(){
-  procApi("status").then(function(j){if(j&&j.ok){if(j.docs)setDocs(j.docs);if(j.res)mergeRes(j.res);}}).catch(function(){});
+  procApi("status").then(function(j){if(j&&j.ok){if(j.docs)setDocs(j.docs);if(j.res)mergeRes(j.res);mergeCxl(j.cxl);}}).catch(function(){});
   var c=gcfg();if(!c.url||!c.key)return;
   fetch(c.url+(c.url.indexOf("?")<0?"?":"&")+"key="+encodeURIComponent(c.key)+"&action=orderlog",{cache:"no-store"}).then(function(r){return r.json();}).then(function(j){
     if(!j||!j.ok||!j.rows)return;
