@@ -330,6 +330,7 @@ document.getElementById("lists").addEventListener("click",function(e){
   var t=S.tasks.filter(function(x){return x.id===card.dataset.id;})[0];if(!t)return;
   if(e.target.dataset.del){S.tasks=S.tasks.filter(function(x){return x!==t;});save();render();return;}
   if(e.target.classList.contains("chk")){
+    if(!window.confirm(t.done?"Mark this task as not done?":"Mark this task as done?")){e.target.checked=!e.target.checked;return;}
     if(t.done){t.done=false;}
     else if(t.repeat&&t.repeat!=="none"){t.due=addRep(t.due,t.repeat);}
     else{t.done=true;t.doneAt=new Date().toISOString();}
@@ -626,9 +627,9 @@ function renderOrders(){
   var lab=function(k){return k==="Earlier"?"Overdue":k<td?"Overdue":k===td?"Ship today":k===tm?"Ship tomorrow":"";},opn=function(k){return k<=tm;};
   oCtx="o";
   var susL=[],susH=function(){return "";};
-  var h=susH()+(pend.length?dateGroups(pend,function(o){return o.by;},oCard,"o",true,lab,opn):(susL.length?"":'<div class="empty">Nothing waiting for a pickup. New Amazon orders appear here by themselves.</div>'));
+  var h=susH()+(pend.length?'<details class="dg rg rc" data-g="o-new"'+(("o-new" in S.gopen?S.gopen["o-new"]:true)?" open":"")+'><summary>New orders <small>('+pend.length+')</small></summary>'+dateGroups(pend,function(o){return o.by;},oCard,"o",true,lab,opn)+'</details>':(susL.length?"":'<div class="empty">Nothing waiting for a pickup. New Amazon orders appear here by themselves.</div>'));
   var grp=function(id,title,arr,pre,desc,op){return '<details class="dg rg rc" data-g="'+id+'"'+((id in S.gopen?S.gopen[id]:op)?" open":"")+'><summary>'+title+' <small>('+arr.length+')</small></summary>'+dateGroups(arr,function(o){return o.by;},oCard,pre,desc,function(){return "";},function(){return op&&pre==="os";})+'</details>';};
-  if(sched.length)h+=grp("o-sched","Scheduled, ready for pickup",sched,"os",false,true);
+  if(sched.length)h+=grp("o-sched","Ready to pick",sched,"os",false,true);
   if(done.length)h+=grp("o-done","History",done,"od",true,false);
   $("oList").innerHTML=h;
   oCtx="p";
@@ -640,7 +641,7 @@ function renderOrders(){
 }
 $("oWrap").addEventListener("change",function(e){
   var c0=e.target.closest(".task");
-  if(e.target.dataset.hand&&c0){var ho=S.orders.filter(function(x){return x.id===c0.dataset.oid;})[0];if(ho&&ho.st===1&&e.target.checked){ho.st=2;ho.hdAt=Date.now();sv("vv-orders",S.orders);render();}return;}
+  if(e.target.dataset.hand&&c0){var ho=S.orders.filter(function(x){return x.id===c0.dataset.oid;})[0];if(ho&&ho.st===1&&e.target.checked){if(!window.confirm("Mark this order as handed over to the courier?")){e.target.checked=false;return;}ho.st=2;ho.hdAt=Date.now();sv("vv-orders",S.orders);render();}return;}
   if(e.target.dataset.pick&&c0&&S.pick){var po=S.orders.filter(function(x){return x.id===c0.dataset.oid;})[0];if(e.target.checked&&po&&S.sus[po.oid]&&!window.confirm("This order is marked suspicious"+(S.sus[po.oid].why?" ("+S.sus[po.oid].why+")":"")+". Process it anyway?")){e.target.checked=false;return;}S.pick[c0.dataset.oid]=e.target.checked;pickBar();return;}
   var f=e.target.dataset.of,c=e.target.closest(".task");if(!f||!c)return;
   var o=S.orders.filter(function(x){return x.id===c.dataset.oid;})[0];if(!o)return;
@@ -914,6 +915,7 @@ $("rList").addEventListener("click",function(e){
 $("rList").addEventListener("change",function(e){
   var f=e.target.dataset.f,c=e.target.closest(".task");if(!f||!c)return;
   var r=S.returns.filter(function(x){return x.id===c.dataset.rid;})[0];if(!r)return;
+  if(e.target.type==="checkbox"){var nm={recv:"Parcel received",chk:"Opened and checked",ev:"Photos and video saved",invCx:"Invoice cancelled"}[f]||f;if(!window.confirm((e.target.checked?"Mark: ":"Undo: ")+nm+"?")){e.target.checked=!e.target.checked;return;}}
   r[f]=e.target.type==="checkbox"?e.target.checked:e.target.value;
   if(f==="recv")pkTap(r,r.recv);
   autoClose(r);
