@@ -549,17 +549,29 @@ function pCard(o,n,sel,again){
   if(again)h+='<div class="acts"><button type="button" class="btn nx" data-rp="rec">Print record again</button><button type="button" class="btn nx" data-rp="stk">Print sticker again</button></div>';
   return h+'</div></div>';
 }
+function prtSets(){
+  var pr=printable(),ids={};pr.forEach(function(o){ids[o.id]=1;});
+  var q=pr.filter(function(o){return !(o.prtR&&o.prtS);}),dn=pr.filter(function(o){return o.prtR&&o.prtS;});
+  var ot=S.orders.filter(function(o){return bz(o)&&hasDoc(o)&&!S.cxl[o.oid]&&!ids[o.id];});
+  return {q:q,dn:dn,ot:ot,all:q.concat(dn,ot)};
+}
+function prtAll(){return prtSets().all;}
 function prtPanel(msg,links){
-  var l=printQueue(),n=Object.keys(prtSel).filter(function(k){return prtSel[k]&&l.some(function(o){return o.id===k;});}).length;
+  var P=prtSets(),n=P.all.filter(function(o){return prtSel[o.id];}).length,td=today();
   var h='<section class="panel"><h2 style="margin-top:0">Print</h2>';
-  if(!l.length)h+='<p class="meta">Nothing to print. Newly booked orders appear here until both the record and the sticker are printed.</p>';
-  else{
-    h+='<div class="acts" style="align-items:center"><b>'+n+' of '+l.length+' selected</b><button type="button" class="btn" data-pr="all">Select all</button><button type="button" class="btn" data-pr="none">Clear</button></div><p class="meta">Tick the orders to print. An order leaves this list when both its record and sticker are printed.</p>';
-  }
-  h+='</section>'+l.map(function(o,i){return pCard(o,i+1,!!prtSel[o.id],false);}).join("");
-  var dn=printable().filter(function(o){return o.prtR&&o.prtS;}).reverse();
-  if(dn.length){h+='<h3 style="margin:14px 0 6px">Printed \u2713 <small>('+dn.length+')</small></h3><p class="meta">Both files printed. Tap to print again.</p>'+dn.map(function(o,i){return pCard(o,i+1,false,true);}).join("");}
-  if(l.length){
+  if(!P.all.length)h+='<p class="meta">Nothing to print yet. Booked orders with a saved label appear here.</p>';
+  else h+='<div class="acts" style="align-items:center"><b>'+n+' selected</b><button type="button" class="btn" data-pr="all">Select to be printed</button><button type="button" class="btn" data-pr="none">Clear</button></div><p class="meta">Tick any orders, in any group, then use the buttons at the bottom. Everything ticked goes into one file.</p>';
+  h+='</section>';
+  var card=function(o,i){return pCard(o,i,!!prtSel[o.id],false);};
+  var grp=function(id,title,arr,desc,dopen,gopen){
+    if(!arr.length)return "";
+    var op=(id in S.gopen)?S.gopen[id]:gopen;
+    return '<details class="dg rg rc" data-g="'+id+'"'+(op?" open":"")+'><summary>'+title+' <small>('+arr.length+')</small></summary>'+dateGroups(arr,function(o){return o.by;},card,"pp"+id,desc,function(){return "";},dopen)+'</details>';
+  };
+  h+=P.q.length?grp("pg-new","To be printed",P.q,false,function(){return true;},true):(P.all.length?'<div class="empty">Nothing waiting to be printed.</div>':"");
+  h+=grp("pg-done","Printed \u2713",P.dn,true,function(k){return k===td;},true);
+  h+=grp("pg-oth","Others",P.ot,true,function(k){return k===td;},false);
+  if(P.all.length){
     h+='<div class="fbar">'+(msg?'<p class="meta" id="prtMsg">'+msg+'</p>':'')+(links?'<div class="acts" style="width:100%">'+links+'</div>':'')+'<button type="button" class="btn nx" data-pr="rec"'+(n?"":" disabled")+'>Print record'+(n?" ("+n+")":"")+'</button><button type="button" class="btn nx" data-pr="stk"'+(n?"":" disabled")+'>Print stickers'+(n?" ("+n+")":"")+'</button></div>';
   }else if(msg){h+='<p class="meta" id="prtMsg">'+msg+'</p>';}
   $("prtBox").innerHTML=h;
@@ -624,7 +636,7 @@ $("prtBox").addEventListener("click",function(e){
   if(a==="all"){printQueue().forEach(function(o){prtSel[o.id]=true;});var y1=window.scrollY;prtPanel("");window.scrollTo(0,y1);return;}
   if(a==="none"){prtSel={};var y2=window.scrollY;prtPanel("");window.scrollTo(0,y2);return;}
 
-  var list=printQueue().filter(function(o){return prtSel[o.id];});if(!list.length)return;
+  var list=prtAll().filter(function(o){return prtSel[o.id];});if(!list.length)return;
   var mode=a==="rec"?"rec":"stk",nm=(mode==="rec"?"Record-":"Stickers-")+today()+".pdf";
   prtPanel("Preparing "+list.length+" label"+(list.length>1?"s":"")+"...");
   prtBuild(list,mode).then(function(bytes){
