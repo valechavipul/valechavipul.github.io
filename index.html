@@ -616,7 +616,7 @@ $("prtBox").addEventListener("click",function(e){
   prtBuild(list,mode).then(function(bytes){
     var u=URL.createObjectURL(new Blob([bytes],{type:"application/pdf"}));prtUrls.push(u);
     list.forEach(function(o){if(mode==="rec")o.prtR=true;else o.prtS=true;o.prt=!!(o.prtR&&o.prtS);});sv("vv-orders",S.orders);renderOrders();
-    prtPanel("Ready. Tap to open or save the file.",'<a class="btn nx" href="'+u+'" download="'+nm+'" target="_blank">'+(mode==="rec"?"Open record file":"Open sticker sheet")+'</a>');
+    prtPanel("Ready. Tap Share / Print and choose Print, or Save PDF.",pdfActs(u,nm,bytes));
   }).catch(function(err){prtPanel('<span class="bad">'+esc(err.message||String(err))+'</span>');});
 });
 function renderOrders(){
@@ -1312,6 +1312,21 @@ function oSet(v){
 }
 $("oSub").addEventListener("click",function(e){var b=e.target.closest(".stab");if(b)oSet(b.dataset.s);});
 function oneMsg(h){$("oneMsg").innerHTML=h?'<div class="panel" style="margin-bottom:10px">'+h+'</div>':"";}
+var prtFiles={};
+function pdfActs(u,nm,bytes){
+  prtFiles[u]={b:bytes,n:nm};
+  return '<button type="button" class="btn nx" data-sh="'+u+'">Share / Print</button> <a class="btn nx" href="'+u+'" download="'+esc(nm)+'">Save PDF</a> <a class="btn" href="'+u+'" target="_blank">Open</a>';
+}
+document.addEventListener("click",function(e){
+  var u=e.target.dataset&&e.target.dataset.sh;if(!u)return;
+  var f=prtFiles[u];if(!f)return;
+  var file=null;try{file=new File([f.b],f.n,{type:"application/pdf"});}catch(x){}
+  if(file&&navigator.canShare&&navigator.canShare({files:[file]})){
+    navigator.share({files:[file],title:f.n}).catch(function(){});
+  }else{
+    var a=document.createElement("a");a.href=u;a.download=f.n;document.body.appendChild(a);a.click();a.remove();
+  }
+});
 var oneBusy=false;
 function onePrint(o,mode){
   if(oneBusy)return;oneBusy=true;
@@ -1321,8 +1336,7 @@ function onePrint(o,mode){
     var u=URL.createObjectURL(new Blob([bytes],{type:"application/pdf"}));prtUrls.push(u);
     if(mode==="rec")o.prtR=true;else o.prtS=true;o.prt=!!(o.prtR&&o.prtS);
     sv("vv-orders",S.orders);renderOrders();
-    var w=null;try{w=window.open(u,"_blank");}catch(e){}
-    oneMsg('<b>'+(mode==="rec"?"Record":"Sticker")+' ready.</b> <a class="btn nx" href="'+u+'" target="_blank" download="'+esc(nm)+'">Open to print</a> <button type="button" class="btn" id="oneX">Close</button>');
+    oneMsg('<b>'+(mode==="rec"?"Record":"Sticker")+' ready.</b> Tap Share / Print and choose Print, or Save PDF. '+pdfActs(u,nm,bytes)+' <button type="button" class="btn" id="oneX">Close</button>');
     oneBusy=false;
   }).catch(function(err){oneBusy=false;oneMsg('<span class="bad">'+esc(err.message||String(err))+'</span> <button type="button" class="btn" id="oneX">Close</button>');});
 }
