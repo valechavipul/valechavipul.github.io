@@ -98,6 +98,11 @@ details summary{cursor:pointer;font-weight:800;margin:22px 0 8px}
 .th .u{position:absolute;bottom:3px;left:3px;background:rgba(0,0,0,.65);color:#fff;font-size:.68rem;padding:1px 5px;border-radius:3px}
 .photos{margin:6px 0 4px}.photos .btn{display:inline-flex;align-items:center}
 #phView{position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:999;display:flex;align-items:center;justify-content:center}#phView img,#phView video{max-width:100%;max-height:100%}
+.fbar{position:fixed;left:0;right:0;bottom:0;background:var(--surface);border-top:3px solid var(--accent);padding:10px 12px;z-index:50;display:flex;flex-wrap:wrap;gap:8px;align-items:center;box-shadow:0 -4px 12px rgba(0,0,0,.18)}
+.fbar .btn{flex:1 1 120px}.fbar .meta{flex:1 1 100%;margin:0}
+#oneMsg{position:fixed;left:0;right:0;bottom:0;z-index:60}#oneMsg .panel{margin:0!important;border-radius:0;border-left:0;border-top:3px solid var(--accent);box-shadow:0 -4px 12px rgba(0,0,0,.25)}
+.pcard{cursor:pointer}.pcard.on{border-color:var(--steel);box-shadow:0 0 0 2px var(--steel)}.pcard .chk{width:28px;height:28px}
+#prtBox{padding-bottom:150px}
 .prow{display:flex;gap:12px;align-items:flex-start;border:2px solid var(--line);border-radius:8px;padding:10px 12px;margin:0 0 10px;background:var(--surface);cursor:pointer}
 .prow.on{border-color:var(--steel);background:color-mix(in srgb,var(--steel) 10%,var(--surface))}
 .prow input{width:26px;height:26px;flex:none;margin-top:2px}
@@ -536,19 +541,27 @@ var prtSel={},prtUrls=[];
 function printQueue(){return printable().filter(function(o){return !(o.prtR&&o.prtS);});}
 S.orders.forEach(function(o){if(o.prt&&o.prtR===undefined){o.prtR=true;o.prtS=true;}});
 function printable(){return S.orders.filter(function(o){return bz(o)&&o.st===1&&!S.cxl[o.oid]&&hasDoc(o)&&(o.by||"9")>="2026-12-14";}).sort(function(a,b){return a.by<b.by?-1:1;});}
+function pCard(o,n,sel,again){
+  var h='<div class="task oc pcard'+(sel?" on":"")+'" data-rid="'+esc(o.id)+'"><div class="body">'+(again?'':'<input class="chk" type="checkbox" data-ps="'+esc(o.id)+'"'+(sel?" checked":"")+' aria-label="Select this order">')+(skuImg(o.sku)?'<img class="oimg" loading="lazy" alt="" src="'+esc(skuImg(o.sku))+'">':"")+'<div class="t"><span class="num">'+n+'.</span> '+esc(o.prod)+'</div>';
+  h+='<div class="meta">'+esc(o.mkt)+" order "+esc(o.oid)+", ship by "+nice(o.by)+'</div>';
+  h+=(Number(o.qty)>1?chip("QTY "+o.qty+" - pack "+o.qty+" pieces","qty multi"):chip("Qty 1","qty"))+(o.slot?chip("Pickup "+o.slot):"")+chip(o.prtR?"Record printed \u2713":"Record not printed")+chip(o.prtS?"Sticker printed \u2713":"Sticker not printed");
+  h+='<div class="grid"><div><label>Invoice number</label><div class="t" style="font-size:1rem">'+(o.inv?esc(o.inv):"not captured")+'</div></div><div><label>Tracking number (AWB)</label><div class="t" style="font-size:1rem">'+(o.awb?esc(o.awb):"not captured")+'</div></div></div>';
+  if(again)h+='<div class="acts"><button type="button" class="btn nx" data-rp="rec">Print record again</button><button type="button" class="btn nx" data-rp="stk">Print sticker again</button></div>';
+  return h+'</div></div>';
+}
 function prtPanel(msg,links){
   var l=printQueue(),n=Object.keys(prtSel).filter(function(k){return prtSel[k]&&l.some(function(o){return o.id===k;});}).length;
-  var h='<section class="panel"><h2 style="margin-top:0">Newly shipped, not fully printed</h2>';
+  var h='<section class="panel"><h2 style="margin-top:0">Print</h2>';
   if(!l.length)h+='<p class="meta">Nothing to print. Newly booked orders appear here until both the record and the sticker are printed.</p>';
   else{
-    h+='<p class="meta">Tick the orders to print. '+n+' selected. An order leaves this list when both files are printed.</p>'+l.map(function(o,i){return '<label class="prow'+(prtSel[o.id]?" on":"")+'"><input type="checkbox" data-ps="'+esc(o.id)+'"'+(prtSel[o.id]?" checked":"")+'><div class="pb"><div class="pt"><span class="num">'+(i+1)+'.</span> '+esc(o.prod)+'</div><div class="ids"><span>Order</span><b>'+esc(o.oid)+'</b><span>Tracking</span><b>'+(o.awb?esc(o.awb):"not captured")+'</b><span>Invoice</span><b>'+(o.inv?esc(o.inv):"not captured")+'</b></div><div class="meta">Record '+(o.prtR?"printed \u2713":"not printed")+' &nbsp; Sticker '+(o.prtS?"printed \u2713":"not printed")+'</div></div></label>';}).join("");
-    h+='<div class="acts"><button type="button" class="btn nx" data-pr="rec"'+(n?"":" disabled")+'>Record file (A4)</button><button type="button" class="btn nx" data-pr="stk"'+(n?"":" disabled")+'>Sticker sheet (4 per page)</button><button type="button" class="btn" data-pr="all">Select all</button></div>';
+    h+='<div class="acts" style="align-items:center"><b>'+n+' of '+l.length+' selected</b><button type="button" class="btn" data-pr="all">Select all</button><button type="button" class="btn" data-pr="none">Clear</button></div><p class="meta">Tick the orders to print. An order leaves this list when both its record and sticker are printed.</p>';
   }
-  if(msg)h+='<p class="meta" id="prtMsg">'+msg+'</p>';
-  if(links)h+='<div class="acts">'+links+'</div>';
+  h+='</section>'+l.map(function(o,i){return pCard(o,i+1,!!prtSel[o.id],false);}).join("");
   var dn=printable().filter(function(o){return o.prtR&&o.prtS;}).reverse();
-  if(dn.length){h+='<h3 style="margin:14px 0 6px">Printed \u2713 <small>('+dn.length+')</small></h3><p class="meta">Both files printed. Tap to print again.</p>'+dn.map(function(o){return '<div class="prow" data-rid="'+esc(o.id)+'"><div class="pb"><div class="pt">'+esc(o.prod)+'</div><div class="ids"><span>Order '+esc(o.oid)+'</span></div><div class="acts"><button type="button" class="btn nx" data-rp="rec">Print record again</button><button type="button" class="btn nx" data-rp="stk">Print sticker again</button></div></div></div>';}).join("");}
-  h+='</section>';
+  if(dn.length){h+='<h3 style="margin:14px 0 6px">Printed \u2713 <small>('+dn.length+')</small></h3><p class="meta">Both files printed. Tap to print again.</p>'+dn.map(function(o,i){return pCard(o,i+1,false,true);}).join("");}
+  if(l.length){
+    h+='<div class="fbar">'+(msg?'<p class="meta" id="prtMsg">'+msg+'</p>':'')+(links?'<div class="acts" style="width:100%">'+links+'</div>':'')+'<button type="button" class="btn nx" data-pr="rec"'+(n?"":" disabled")+'>Print record'+(n?" ("+n+")":"")+'</button><button type="button" class="btn nx" data-pr="stk"'+(n?"":" disabled")+'>Print stickers'+(n?" ("+n+")":"")+'</button></div>';
+  }else if(msg){h+='<p class="meta" id="prtMsg">'+msg+'</p>';}
   $("prtBox").innerHTML=h;
 }
 function prtEnter(){prtSel={};printQueue().forEach(function(o){prtSel[o.id]=true;});prtPanel("");}
@@ -608,7 +621,8 @@ $("prtBox").addEventListener("change",function(e){
 $("prtBox").addEventListener("click",function(e){
   var a=e.target.dataset.pr;if(!a)return;
   if(a==="close"){prtUrls.forEach(function(u){URL.revokeObjectURL(u);});prtUrls=[];$("prtBox").innerHTML="";return;}
-  if(a==="all"){printQueue().forEach(function(o){prtSel[o.id]=true;});prtPanel("");return;}
+  if(a==="all"){printQueue().forEach(function(o){prtSel[o.id]=true;});var y1=window.scrollY;prtPanel("");window.scrollTo(0,y1);return;}
+  if(a==="none"){prtSel={};var y2=window.scrollY;prtPanel("");window.scrollTo(0,y2);return;}
 
   var list=printQueue().filter(function(o){return prtSel[o.id];});if(!list.length)return;
   var mode=a==="rec"?"rec":"stk",nm=(mode==="rec"?"Record-":"Stickers-")+today()+".pdf";
@@ -1340,6 +1354,10 @@ function onePrint(o,mode){
     oneBusy=false;
   }).catch(function(err){oneBusy=false;oneMsg('<span class="bad">'+esc(err.message||String(err))+'</span> <button type="button" class="btn" id="oneX">Close</button>');});
 }
+$("prtBox").addEventListener("click",function(e){
+  var c=e.target.closest(".pcard");
+  if(c&&!e.target.closest("a,button,label")&&e.target.tagName!=="INPUT"){var cb=c.querySelector("[data-ps]");if(cb){cb.checked=!cb.checked;prtSel[cb.dataset.ps]=cb.checked;var y=window.scrollY;prtPanel("");window.scrollTo(0,y);}}
+});
 $("prtBox").addEventListener("click",function(e){var m=e.target.dataset.rp;if(!m)return;var r=e.target.closest("[data-rid]");if(!r)return;var o=S.orders.filter(function(x){return x.id===r.dataset.rid;})[0];if(o)onePrint(o,m);});
 $("oneMsg").addEventListener("click",function(e){if(e.target.id==="oneX")oneMsg("");});
 
