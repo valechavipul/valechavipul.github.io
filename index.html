@@ -832,6 +832,8 @@ function renderPickup(){
     h+='<div class="meta">Tap each shipment as you receive it:</div><div class="acts">'+cs.map(function(c){return '<button type="button" class="btn'+(p.seen[c]?" nx":"")+'" data-c="'+esc(c)+'">'+esc(c)+(p.seen[c]?" \u2713":"")+'</button>';}).join("")+'</div>';
     h+='<p class="'+(miss?"bad":"ok")+'"><b>'+(cs.length-miss)+' of '+cs.length+' parcels received'+(miss?". Not received yet: "+cs.filter(function(c){return !p.seen[c];}).join(", ")+".":", count matches.")+'</b></p>';
   }else h+='<p class="meta">No pickup expected today.</p>';
+  var pn=S.returns.filter(function(r){return r.biz===S.biz&&!r.recv&&r.st<3&&(S.pk.ids||[]).indexOf(r.oid)>-1;}).length;
+  if(pn>1)h+='<div class="acts"><button type="button" class="btn nx" id="pAll">Mark all '+pn+' received</button></div>';
   if(S.returns.some(function(r){return r.biz===S.biz&&!r.recv&&r.st<3;}))h+='<div class="acts"><button type="button" class="btn nx" id="pReset">Mark received</button></div>';
   $("pOut").innerHTML=h;
 }
@@ -846,7 +848,7 @@ function renderReturns(){
   var td=today(),h="";
   var s1done=function(r){return !!(r.chk&&r.ev&&r.res);};
   var tr=op.filter(function(r){return !r.recv;}),ru=op.filter(function(r){return r.recv&&!s1done(r);}),rk=op.filter(function(r){return r.recv&&s1done(r)&&isBad(r)&&!r.filed;}),ri=op.filter(function(r){return r.recv&&s1done(r)&&!(isBad(r)&&!r.filed)&&!r.invCx;});
-  var gd=function(arr,pre){return dateGroups(arr,function(r){return r.d;},rCard,pre,true,function(k){return k===td?"Today":"";},function(k){return k===td||k==="Earlier";});};
+  var gd=function(arr,pre){var wt=pre==="rg-wait-";return dateGroups(arr,function(r){return r.d;},rCard,pre,true,function(k){return k===td?"Today":"";},function(k){return wt||k===td||k==="Earlier";});};
   var sec=function(title,arr,pre,open){return arr.length?'<details class="dg rg '+({"rg-wait":"rw","rg-unchk":"ru","rg-claim":"rk","rg-inv":"ri","rg-done":"rc"}[pre]||"")+'" data-g="'+pre+'"'+(((pre in S.gopen)?S.gopen[pre]:open)?" open":"")+'><summary>'+title+' <small>('+arr.length+')</small></summary>'+gd(arr,pre+"-")+'</details>':"";};
   h+=sec("1. Received, to open and check",ru,"rg-unchk",true);
   h+=sec("2. To raise claim",rk,"rg-claim",true);
@@ -949,7 +951,7 @@ $("rList").addEventListener("change",function(e){
   if(f==="recv")pkTap(r,r.recv);
   autoClose(r);
   sv("vv-returns",S.returns);
-  if(e.target.tagName==="SELECT"||e.target.type==="checkbox"||f==="claimBy")render();
+  if(e.target.tagName==="SELECT"||e.target.type==="checkbox"||f==="claimBy"){var y0=window.scrollY;render();window.scrollTo(0,y0);}
 });
 $("rList").addEventListener("click",function(e){
   if(e.target.dataset.x!=="close")return;
@@ -961,6 +963,7 @@ $("pOut").addEventListener("click",function(e){
   if(c){var cand=pkCand(c);
     if(cand.length){var un=cand.filter(function(x){return !x.recv;})[0];if(un)un.recv=true;else cand[cand.length-1].recv=false;sv("vv-returns",S.returns);savePk();render();return;}
     S.pk.seen[c]=!S.pk.seen[c];}
+  else if(e.target.id==="pAll"){var ps=S.returns.filter(function(r){return r.biz===S.biz&&!r.recv&&r.st<3&&(S.pk.ids||[]).indexOf(r.oid)>-1;});if(!window.confirm("Mark all "+ps.length+" parcels as received?"))return;ps.forEach(function(r){r.recv=true;pkTap(r,true);});sv("vv-returns",S.returns);savePk();render();return;}
   else if(e.target.id==="otpShow"){otpUntil=Date.now()+30000;clearTimeout(otpTm);otpTm=setTimeout(renderPickup,30100);}
   else if(e.target.id==="pReset"){var old=S.pk.ids||[],oo=(S.pk.otpList||[]).map(function(x){return x.otp;}).concat(S.pk.skipOtps||[]);S.pks[S.biz]=S.pk=blankPk();S.pk.skip=old.slice();S.pk.skipOtps=oo;S.msg="";pkFill();}
   else return;
