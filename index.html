@@ -546,7 +546,7 @@ function oCard(o,n){
   h+='<div class="obd"'+(S.cop[o.id]?"":" hidden")+'>';
   h+='<div class="meta">'+esc(o.mkt)+" order <b>"+esc(o.oid)+"</b>, ship by "+nice(o.by)+(o.sku?", SKU "+esc(o.sku):"")+'</div>';
   h+=(Number(o.qty)>1?chip("QTY "+o.qty+" - pack "+o.qty+" pieces","qty multi"):"")+chip(OST[o.st],"st")+(lf?chip(lf.t,lf.bad?"bad":""):"")+(pr?chip(o.ship):"")+(o.slot?chip("Pickup "+o.slot):"")+(o.fee?chip("Fee Rs "+o.fee):"")+(o.st>0&&hasDoc(o)?chip(o.prtR&&o.prtS?"Both printed":(o.prtR||o.prtS)?"Partly printed":"Label saved"):"");
-  var pf=S.cop[o.id]?mRows().filter(function(x){return x.oid===o.oid;})[0]:null;if(pf&&pf.done)h+=chip("Profit "+rs0(pf.profit)+(pf.af?"":" before Amazon fees"));
+  var pf=S.cop[o.id]?mRows().filter(function(x){return x.oid===o.oid;})[0]:null;if(pf&&pf.done)h+=chip("Profit "+rs0(pf.profit)+(pf.sd?"":" before Amazon fees"));
   if(o.st>0){
     var fld=function(k,lab,ph){return o[k]?'<div><label>'+lab+'</label><div class="t" style="font-size:1rem">'+esc(o[k])+'</div></div>':'<div><label>'+lab+'</label><input data-of="'+k+'" placeholder="'+ph+'"></div>';};
     h+='<div class="grid">'+fld("inv","Invoice number","Not captured yet")+fld("awb","Tracking number (AWB)","Not captured yet")+'</div>';
@@ -1358,6 +1358,7 @@ function olFetch(){
     if(!j||!j.ok||!j.rows)return;
     try{localStorage.setItem("vv-olog",JSON.stringify(j.rows));}catch(e){}
     if(j.costs)costSave(j.costs);
+    if(j.misc){try{localStorage.setItem("vv-misc",JSON.stringify(j.misc));}catch(e){}}
     olApply();renderHome();renderOrders();if(document.documentElement.getAttribute("data-view")==="money"&&!(document.activeElement&&document.activeElement.closest("#v-money input")))renderMoney();
   }).catch(function(){});
 }
@@ -1384,25 +1385,27 @@ function mnum(v){var n=parseFloat(String(v==null?"":v).replace(/[^0-9.]/g,""));r
 function pk2(p){return "P:"+pkey(p);}
 function mRows(){
   var m={},p2s={};
-  olRows().forEach(function(r){m[r[0]]={oid:r[0],biz:r[1]==="vb"?"vb":"janta",od:/^\d{4}-/.test(r[2])?r[2]:r[3],prod:r[4]||"",qty:mnum(r[5])||1,price:mnum(r[6]),cx:/cancel/i.test(r[7]||""),sku:r[15]||"",fee:mnum(r[16]),af:mnum(r[17])};});
-  S.orders.forEach(function(o){var x=m[o.oid]||(m[o.oid]={oid:o.oid,biz:o.biz,od:o.od||o.by,prod:o.prod||"",qty:Number(o.qty)||1,price:0,sku:"",fee:0,af:0});if(mnum(o.price))x.price=mnum(o.price);if(mnum(o.fee))x.fee=mnum(o.fee);if(o.sku)x.sku=o.sku;x.cx=!!(x.cx||S.cxl[o.oid]);});
+  olRows().forEach(function(r){m[r[0]]={oid:r[0],biz:r[1]==="vb"?"vb":"janta",od:/^\d{4}-/.test(r[2])?r[2]:r[3],prod:r[4]||"",qty:mnum(r[5])||1,price:mnum(r[6]),cx:/cancel/i.test(r[7]||""),sku:r[15]||"",fee:mnum(r[16]),af:mnum(r[17]),rf:mnum(r[18]),rb:mnum(r[19]),sd:r[20]||""};});
+  S.orders.forEach(function(o){var x=m[o.oid]||(m[o.oid]={oid:o.oid,biz:o.biz,od:o.od||o.by,prod:o.prod||"",qty:Number(o.qty)||1,price:0,sku:"",fee:0,af:0,rf:0,rb:0,sd:""});if(mnum(o.price))x.price=mnum(o.price);if(mnum(o.fee)&&!x.sd)x.fee=mnum(o.fee);if(o.sku)x.sku=o.sku;x.cx=!!(x.cx||S.cxl[o.oid]);});
   var l=Object.keys(m).map(function(k){return m[k];}),ret={},c=costs();
   S.returns.forEach(function(r){ret[r.oid]=1;});
   l.forEach(function(x){if(x.sku)p2s[pk2(x.prod)]=x.sku;});
   l.forEach(function(x){
-    x.key=x.sku||p2s[pk2(x.prod)]||pk2(x.prod);x.rt=!!ret[x.oid];x.cost=(c[x.key]||c[pk2(x.prod)]||0)*x.qty;
-    x.done=!x.cx&&!x.rt&&x.price>0&&x.cost>0&&x.fee>0;x.profit=x.done?x.price-x.fee/1.18-x.af-x.cost:0;
+    x.key=x.sku||p2s[pk2(x.prod)]||pk2(x.prod);x.rt=!!ret[x.oid]||x.rf>0;x.left=x.sd?x.price-x.rf-x.fee/1.18-x.af+x.rb:0;x.cost=(c[x.key]||c[pk2(x.prod)]||0)*x.qty;
+    x.done=!x.cx&&!x.rt&&x.price>0&&x.cost>0&&(x.fee>0||!!x.sd);x.profit=x.done?x.price-x.fee/1.18-x.af-x.cost:0;
   });
   return l;
 }
 function mStats(ym){
-  var z=function(){return {n:0,sale:0,cx:0,rt:0,rtv:0,fee:0,feeN:0,done:0,profit:0,nc:0,nf:0,af:0};},o={janta:z(),vb:z()};
+  var z=function(){return {n:0,sale:0,cx:0,rt:0,rtv:0,fee:0,feeN:0,done:0,profit:0,nc:0,nf:0,af:0,sd:0,afs:0,left:0,ms:0};},o={janta:z(),vb:z()},ms={};
+  try{ms=JSON.parse(localStorage.getItem("vv-misc"))||{};}catch(e){}
+  ["janta","vb"].forEach(function(b){o[b].ms=mnum((ms[b]||{})[ym]);});
   mRows().forEach(function(x){
     if(String(x.od||"").slice(0,7)!==ym)return;var a=o[x.biz];
     if(x.cx){a.cx++;return;}
-    a.n++;a.sale+=x.price;if(x.fee){a.fee+=x.fee/1.18;a.feeN++;}
-    if(x.rt){a.rt++;a.rtv+=x.price;return;}
-    if(x.done){a.done++;a.profit+=x.profit;if(x.af)a.af++;}else{if(!x.cost)a.nc++;if(!x.fee)a.nf++;}
+    a.n++;a.sale+=x.price;if(x.fee||x.sd){a.fee+=x.fee/1.18;a.feeN++;}if(x.sd){a.sd++;a.afs+=x.af;a.left+=x.left;}
+    if(x.rt){a.rt++;a.rtv+=x.rf||x.price;return;}
+    if(x.done){a.done++;a.profit+=x.profit;if(x.sd)a.af++;}else{if(!x.cost)a.nc++;if(!x.fee&&!x.sd)a.nf++;}
   });
   return o;
 }
@@ -1411,13 +1414,16 @@ function mStep(ym,n){var p=ym.split("-").map(Number),d=new Date(p[0],p[1]-1+n,1)
 function rs0(n){return (n<0?"-":"")+"\u20b9"+Math.abs(Math.round(n)).toLocaleString("en-IN");}
 function renderMoney(){
   var cur=today().slice(0,7);if(!mSel)mSel=cur;
-  var o=mStats(mSel),j=o.janta,v=o.vb,row=function(t,f,g,c){return '<tr class="'+(c||"")+'"><td>'+t+'</td><td>'+f(j)+'</td><td>'+f(v)+'</td><td>'+(g||f)({n:j.n+v.n,sale:j.sale+v.sale,cx:j.cx+v.cx,rt:j.rt+v.rt,rtv:j.rtv+v.rtv,fee:j.fee+v.fee,feeN:j.feeN+v.feeN,done:j.done+v.done,profit:j.profit+v.profit,af:j.af+v.af})+'</td></tr>';};
+  var o=mStats(mSel),j=o.janta,v=o.vb,row=function(t,f,g,c){return '<tr class="'+(c||"")+'"><td>'+t+'</td><td>'+f(j)+'</td><td>'+f(v)+'</td><td>'+(g||f)({n:j.n+v.n,sale:j.sale+v.sale,cx:j.cx+v.cx,rt:j.rt+v.rt,rtv:j.rtv+v.rtv,fee:j.fee+v.fee,feeN:j.feeN+v.feeN,done:j.done+v.done,profit:j.profit+v.profit,af:j.af+v.af,sd:j.sd+v.sd,afs:j.afs+v.afs,left:j.left+v.left,ms:j.ms+v.ms})+'</td></tr>';};
   var h='<div class="mnav"><button type="button" class="btn" data-mm="-1" aria-label="Previous month">\u2039</button><b>'+mName(mSel)+'</b><button type="button" class="btn" data-mm="1" aria-label="Next month"'+(mSel>=cur?" disabled":"")+'>\u203a</button></div>';
   h+='<section class="panel"><table class="mt"><thead><tr><th></th><th style="color:var(--janta)">Janta</th><th style="color:var(--vb)">VB</th><th>Both</th></tr></thead><tbody>'+
     row("Orders",function(a){return a.n;})+row("Sales",function(a){return rs0(a.sale);},0,"tot")+row("Returns",function(a){return a.rt+(a.rt?"<small>"+rs0(a.rtv)+"</small>":"");})+row("Cancelled",function(a){return a.cx;})+
-    row("Easy Ship fees",function(a){return rs0(a.fee)+(a.n?"<small>"+a.feeN+" of "+a.n+" known</small>":"");})+
-    row("Profit"+(j.af+v.af?"":"<small>before Amazon fees</small>"),function(a){return a.done?rs0(a.profit)+"<small>on "+a.done+" order"+(a.done>1?"s":"")+"</small>":"-";},0,"tot")+'</tbody></table>';
-  h+='<p class="meta" style="margin:10px 0 0">All amounts are before GST. Profit is counted only for orders where the price, item cost and Easy Ship fee are all known, and that did not come back. '+(j.af+v.af?"":"Amazon\u2019s own fees (referral and closing) are not in it yet.")+'</p></section>';
+    row("Easy Ship fees",function(a){return rs0(a.fee)+(a.n&&a.feeN<a.n?"<small>"+a.feeN+" of "+a.n+" known</small>":"");})+
+    row("Amazon fees",function(a){return a.sd?rs0(a.afs)+(a.sd<a.n?"<small>"+a.sd+" of "+a.n+" settled</small>":""):"-";})+
+    (j.ms+v.ms?row("Extra shipping charges<small>no order number</small>",function(a){return a.ms?rs0(a.ms):"-";}):"")+
+    row("Left after fees<small>before item cost</small>",function(a){return a.sd?rs0(a.left)+"<small>on "+a.sd+" settled</small>":"-";},0,"tot")+
+    row("Profit",function(a){return a.done?rs0(a.profit)+"<small>on "+a.done+" order"+(a.done>1?"s":"")+(a.af<a.done?", "+(a.done-a.af)+" before Amazon fees":"")+"</small>":"-";},0,"tot")+'</tbody></table>';
+  h+='<p class="meta" style="margin:10px 0 0">All amounts are before GST. \u201cSettled\u201d means Amazon has closed the payment for that order. \u201cLeft after fees\u201d takes off refunds, Easy Ship and Amazon fees. Profit also takes off the item cost, and counts only orders that did not come back and have a cost below.</p></section>';
   var g={},c=costs();
   mRows().forEach(function(x){if(x.cx||String(x.od||"").slice(0,7)!==mSel)return;var k=x.key;if(!g[k])g[k]={k:k,p:x.prod,b:x.biz,n:0,price:x.price/x.qty};g[k].n+=x.qty;});
   var l=Object.keys(g).map(function(k){g[k].c=c[k]||c[pk2(g[k].p)]||0;return g[k];}).sort(function(a,b){return (a.c?1:0)-(b.c?1:0)||b.n-a.n;}),ms=l.filter(function(x){return !x.c;}).length,sh=mAll?l:l.slice(0,15);
