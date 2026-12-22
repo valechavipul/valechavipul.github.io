@@ -175,6 +175,7 @@ details summary{cursor:pointer;font-weight:800;margin:22px 0 8px}
 </div>
 
 <div id="v-orders" hidden>
+  <div id="cxAlert"></div>
   <div class="subs" id="oSub"><button class="stab" data-s="new" aria-pressed="true" type="button" aria-label="New orders"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13l2-8h12l2 8v6H4z"/><path d="M4 13h5l1 2h4l1-2h5"/></svg><span class="lb">New orders</span><span class="n">0</span></button><button class="stab" data-s="sch" aria-pressed="false" type="button" aria-label="Waiting for pickup"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3v4M16 3v4M4 10h16"/></svg><span class="lb">Waiting for pickup</span><span class="n">0</span></button><button class="stab" data-s="pk" aria-pressed="false" type="button" aria-label="Picked"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 4v10l-8 4-8-4V7z"/><path d="M4 7l8 4 8-4M12 11v10"/></svg><span class="lb">Picked</span><span class="n">0</span></button><button class="stab" data-s="cm" aria-pressed="false" type="button" aria-label="Completed"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/></svg><span class="lb">Completed</span><span class="n">0</span></button></div>
   <div id="oneMsg"></div>
   <div id="oWrap">
@@ -188,9 +189,8 @@ details summary{cursor:pointer;font-weight:800;margin:22px 0 8px}
     </div>
     <div id="op-pk" hidden><div id="kList"></div></div>
     <div id="op-cm" hidden>
+      <input id="cQ" type="search" placeholder="Search order ID, invoice, tracking or product" style="width:100%;margin-bottom:10px">
       <div id="cList"></div>
-      <div class="acts" style="margin:14px 0 10px"><button class="btn" id="olBtn" type="button">All orders history</button></div>
-      <div id="olBox" style="display:none"></div>
     </div>
   </div>
 </div>
@@ -461,7 +461,7 @@ function mergeRes(res){
     if(r.st!=="booked"&&!shipped)return;
     S.orders.forEach(function(o){
       if(o.oid!==oid)return;
-      if(shipped){if(o.st===0){o.st=2;ch=true;}if(r.inv&&!o.inv){o.inv=r.inv;ch=true;}if(r.awb&&!o.awb){o.awb=r.awb;ch=true;}return;}
+      if(shipped){if(o.st===0||o.st===1){o.st=2;if(!o.hdAt)o.hdAt=Date.now();ch=true;}if(r.inv&&!o.inv){o.inv=r.inv;ch=true;}if(r.awb&&!o.awb){o.awb=r.awb;ch=true;}return;}
       if(o.st!==0)return;
       o.st=1;if(r.inv)o.inv=r.inv;if(r.awb)o.awb=r.awb;if(r.fee)o.fee=r.fee;if(r.slot)o.slot=r.slot;ch=true;
     });
@@ -648,6 +648,34 @@ $("prtBox").addEventListener("click",function(e){
     prtPanel("Ready. Tap Share / Print and choose Print, or Save PDF.",pdfActs(u,nm,bytes)+' <button type="button" class="btn" data-pr="close">Close</button>');
   }).catch(function(err){prtPanel('<span class="bad">'+esc(err.message||String(err))+'</span>');});
 });
+var cQ="",CXA=(function(){try{return JSON.parse(localStorage.getItem("vv-cxa"))||{};}catch(e){return {};}})();
+var MON=["January","February","March","April","May","June","July","August","September","October","November","December"];
+function hCard(r){return '<div class="prow"><div><b>'+esc(r[4]||"Product not known")+'</b><div class="meta">Order '+esc(r[0])+(r[5]>1?", qty "+esc(r[5]):"")+(r[6]?", Rs "+esc(r[6]):"")+'</div><div class="meta">Invoice: <b>'+esc(r[8]||"not captured")+'</b> &nbsp; Tracking: '+esc(r[9]||"not captured")+'</div><div class="meta">Ordered '+esc(r[2]||"?")+(r[3]?", ship by "+esc(r[3]):"")+(r[7]?", "+esc(r[7]):"")+'</div></div></div>';}
+function cmHtml(cmp,td,none,opn,emp){
+  var seen={};S.orders.forEach(function(o){seen[o.oid]=1;});
+  var items=cmp.map(function(o){return {by:o.by||"Earlier",o:o,q:(o.oid+" "+o.prod+" "+(o.inv||"")+" "+(o.awb||"")).toLowerCase()};});
+  olRows().forEach(function(r){
+    if(seen[r[0]])return;if(S.biz!=="all"&&r[1]!==S.biz)return;
+    var d=String(r[3]||r[2]||"");d=/^\d{4}-\d\d-\d\d/.test(d)?d.slice(0,10):"Earlier";
+    items.push({by:d,r:r,q:(r[0]+" "+r[4]+" "+(r[8]||"")+" "+(r[9]||"")).toLowerCase()});
+  });
+  var fn=function(x,i){return x.o?oCard(x.o,i):hCard(x.r);},by=function(x){return x.by;};
+  var q=cQ.trim().toLowerCase();
+  if(q){
+    var f=items.filter(function(x){return x.q.indexOf(q)>-1;}).sort(function(a,b){return a.by<b.by?1:-1;});
+    return f.length?'<p class="meta">'+f.length+' found'+(f.length>100?" (showing the newest 100)":"")+'</p>'+f.slice(0,100).map(function(x,i){return fn(x,i+1);}).join(""):emp("Nothing found.");
+  }
+  if(!items.length)return emp("No completed orders yet.");
+  var cur=td.slice(0,7),isNow=function(x){return x.by!=="Earlier"&&x.by.slice(0,7)>=cur;};
+  var now=items.filter(isNow),old=items.filter(function(x){return !isNow(x);});
+  var h=now.length?'<p class="meta" style="margin:0 0 6px">This month</p>'+dateGroups(now,by,fn,"cmd"+cur+"-",true,none,opn):"";
+  var months={};old.forEach(function(x){var m=x.by==="Earlier"?"Earlier":x.by.slice(0,7);(months[m]=months[m]||[]).push(x);});
+  Object.keys(months).sort().reverse().forEach(function(m){
+    var id="cm-"+m,op=(id in S.gopen)?S.gopen[id]:false,nm=m==="Earlier"?"Earlier":MON[Number(m.slice(5,7))-1]+" "+m.slice(0,4);
+    h+='<details class="dg rg rc" data-g="'+id+'"'+(op?" open":"")+'><summary>'+nm+' <small>('+months[m].length+')</small></summary>'+dateGroups(months[m],by,fn,"cmd"+m+"-",true,none,function(){return false;})+'</details>';
+  });
+  return h;
+}
 function renderOrders(){
   var l=S.orders.filter(bz),td=today(),tm=tomorrow();
   var pend=l.filter(function(o){return o.st===0&&!S.cxl[o.oid];});
@@ -663,7 +691,9 @@ function renderOrders(){
   oCtx="o";
   $("sList").innerHTML=sched.length?dateGroups(sched,by,oCard,"os",false,lab,opn):emp("No booked orders waiting for pickup.");
   $("kList").innerHTML='<p class="meta" style="margin:0 0 8px">Waiting to hand over</p>'+(pk.length?dateGroups(pk,by,oCard,"ok",true,none,opn):emp("Nothing picked up and waiting to be handed over."));
-  $("cList").innerHTML=cmp.length?dateGroups(cmp,by,oCard,"od",true,none,opn):emp("No completed orders yet.");
+  $("cList").innerHTML=cmHtml(cmp,td,none,opn,emp);
+  var al=S.orders.filter(function(o){return o.st>=1&&o.st<3&&S.cxl[o.oid]&&!CXA[o.oid];});
+  $("cxAlert").innerHTML=al.map(function(o){return '<div class="panel" style="border-left:6px solid var(--bad,#c0392b);margin-bottom:10px"><b class="bad">\u26d4 Cancelled after booking</b><div class="meta">'+esc(o.prod||"Order")+' &nbsp; '+esc(o.oid)+'</div><p style="margin:6px 0">Do not hand this parcel to the courier. Cancel the pickup on Amazon if it is still booked.</p><div class="acts"><button type="button" class="btn" data-cxa="'+esc(o.oid)+'">Got it</button></div></div>';}).join("");
   var set=function(k,t){var b=document.querySelector('#oSub [data-s="'+k+'"] .n');if(b)b.textContent=t;};
   set("new",pend.length);set("sch",sched.length);set("pk",pk.length);set("cm",cmp.length);
 }
@@ -1133,7 +1163,7 @@ function olFetch(){
   .then(function(r){return r.json();}).then(function(j){
     if(!j||!j.ok||!j.rows)return;
     try{localStorage.setItem("vv-olog",JSON.stringify(j.rows));}catch(e){}
-    olApply();if(olOpen)olRender();
+    olApply();renderOrders();
   }).catch(function(){});
 }
 function olRender(){
@@ -1147,8 +1177,8 @@ function olRender(){
   box.innerHTML=h+'</div>';box.style.display="";
 }
 $("rList").addEventListener("click",function(e){var im=e.target.closest&&e.target.closest("img.oimg");if(!im)return;var v=document.createElement("div");v.id="phView";v.innerHTML='<img src="'+im.src+'" alt="">';v.onclick=function(){v.remove();};document.body.appendChild(v);});
-$("olBtn").addEventListener("click",function(){olOpen=!olOpen;olRender();if(olOpen)olFetch();});
-document.addEventListener("input",function(e){if(e.target.id==="olQ"){olQ=e.target.value;var p=e.target.selectionStart;olRender();var n=$("olQ");if(n){n.focus();try{n.setSelectionRange(p,p);}catch(x){}}}});
+$("cxAlert").addEventListener("click",function(e){var id=e.target.dataset.cxa;if(!id)return;CXA[id]=1;try{localStorage.setItem("vv-cxa",JSON.stringify(CXA));}catch(x){}renderOrders();});
+$("cQ").addEventListener("input",function(e){cQ=e.target.value;renderOrders();});
 olApply();setTimeout(olFetch,4000);setInterval(function(){if(!document.hidden)olFetch();},600000);
 document.addEventListener("visibilitychange",function(){if(!document.hidden)setTimeout(olFetch,2000);});
 /* ---- Stock (wire rope) ---- */
@@ -1337,7 +1367,7 @@ function oSet(v){
   if(["new","sch","pk","cm"].indexOf(v)<0)v="new";
   var changed=(v!==oSubV);
   oSubV=v;try{localStorage.setItem("vv-osub",v);}catch(x){}
-  if(changed){Object.keys(S.gopen).forEach(function(k){if(/^(o|os|ok|od|p)(\d{4}-\d\d-\d\d|Earlier)$/.test(k))delete S.gopen[k];});try{localStorage.setItem("vv-gopen",JSON.stringify(S.gopen));}catch(x){}}
+  if(changed){Object.keys(S.gopen).forEach(function(k){if(/^(o|os|ok|od|p)(\d{4}-\d\d-\d\d|Earlier)$/.test(k)||k.indexOf("cm")===0)delete S.gopen[k];});try{localStorage.setItem("vv-gopen",JSON.stringify(S.gopen));}catch(x){}}
   document.querySelectorAll("#oSub .stab").forEach(function(b){b.setAttribute("aria-pressed",b.dataset.s===v?"true":"false");});
   ["new","sch","pk","cm"].forEach(function(k){$("op-"+k).hidden=(k!==v);});
   if(v==="new"){
