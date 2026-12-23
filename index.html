@@ -186,6 +186,17 @@ main{padding:12px 14px calc(var(--nav) + 28px)}
 .ci{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}.ci>div{flex:1;min-width:0}.ci .t{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:.92rem}.ci input{width:6.4em;flex:none;text-align:right}
 .rg>summary,.rg[open]>summary{padding:12px 34px 12px 14px!important}.rg .dd>summary{padding:10px 14px}
 .task.oc .osh .chk{margin:0;float:none}.stab[data-s="sch"][aria-pressed="true"]{flex:5 1 0;padding:0 6px}
+/* ---- order cards: one box per order ---- */
+#oWrap .task.oc{padding:0;overflow:hidden;border:2px solid color-mix(in srgb,var(--steel) 45%,var(--line));border-radius:14px;margin:0 0 18px;box-shadow:0 2px 6px rgba(0,0,0,.12)}#oWrap .task.oc.late{border-color:var(--danger)}#oWrap .task.oc:last-child{margin-bottom:4px}
+#oWrap .osh{background:color-mix(in srgb,var(--steel) 17%,var(--surface));padding:9px 12px;gap:9px;border-bottom:1px solid color-mix(in srgb,var(--steel) 30%,var(--line))}#oWrap .late .osh{background:color-mix(in srgb,var(--danger) 14%,var(--surface))}
+.onum{flex:none;min-width:27px;height:27px;border-radius:14px;padding:0 6px;background:var(--steel);color:var(--bg);font-weight:800;font-size:.9rem;display:flex;align-items:center;justify-content:center}.late .onum{background:var(--danger);color:#fff}.oid{flex:1;min-width:0;font-size:clamp(.8rem,3.8vw,.96rem);overflow-wrap:anywhere}.oq{color:var(--mute);font-size:.86rem;font-weight:700;white-space:nowrap}.osh .tag.multi{margin:0;font-size:.84rem;white-space:nowrap}
+.obx{padding:11px 12px 12px}.opr{display:flex;gap:11px;align-items:flex-start}#oWrap .opr .oimg{float:none;margin:0;width:60px;height:60px;flex:none}.opr .t{-webkit-line-clamp:3}
+.odl{margin:9px 0 0;font-size:.9rem}.odl>div{display:flex;gap:10px;padding:4px 0;border-top:1px solid var(--line)}.odl dt{flex:0 0 6.4em;color:var(--mute)}.odl dd{flex:1;min-width:0;margin:0;overflow-wrap:anywhere}.odl .r{color:var(--danger);font-weight:700}.odl input{padding:6px 8px;font-size:.88rem;min-height:0;width:100%}
+#oWrap .oc .acts{gap:7px;margin-top:10px}#oWrap .oc .acts .btn{flex:1 1 42%;font-size:.86rem;padding:7px 6px;text-align:center}
+#oWrap .rg,#oWrap .dg{margin:0 0 14px}#oWrap .rg[open]{overflow:visible;border:2px solid var(--gc);background:color-mix(in srgb,var(--ink) 7%,var(--bg));padding:0 9px 9px}#oWrap .rg>summary{border:2px solid var(--gc);font-size:1.06rem}
+#oWrap .rg[open]>summary{margin:0 -9px 12px;border:0;border-bottom:2px solid var(--gc);border-radius:10px 10px 0 0}#pList>.rg[open]>summary,#sList>.rg[open]>summary,#kList>.rg[open]>summary{position:sticky;top:0;z-index:3}
+#oWrap .rg[open] .task.oc{border:2px solid color-mix(in srgb,var(--steel) 45%,var(--line));border-radius:14px;margin:0 0 18px}#oWrap .rg[open] .task.oc.late{border-color:var(--danger)}#oWrap .rg[open] .task.oc:last-child{margin-bottom:4px}
+#oWrap .dd>summary{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:11px 14px;color:var(--ink);font-size:.96rem}#oWrap .dd[open]>summary{margin:0 0 10px;border-width:2px;border-color:var(--steel)}
 #stkTop .row{display:flex}#askIn{margin-top:10px}.panel .acts+.task{margin-top:12px}
 </style>
 </head>
@@ -451,7 +462,7 @@ function renderTasks(){
 
 document.getElementById("date").textContent=new Date().toLocaleDateString("en-IN",{weekday:"short",day:"numeric",month:"short"});
 document.getElementById("tabs").addEventListener("click",function(e){
-  var b=e.target.closest(".tab");if(!b)return;S.biz=b.dataset.b;
+  var b=e.target.closest(".tab");if(!b)return;S.biz=b.dataset.b;grpClose();
   try{localStorage.setItem("vv-biz",S.biz);}catch(err){}
   applyBiz();
   pkFill();
@@ -526,8 +537,11 @@ function chip(x,c){return '<span class="tag '+(c||"")+'">'+esc(x)+'</span>';}
 function $(id){return document.getElementById(id);}
 function group(title,arr,fn){return arr.length?'<h2>'+title+' <small>('+arr.length+')</small></h2>'+arr.map(fn).join(""):"";}
 
-S.gopen=(function(){try{return JSON.parse(localStorage.getItem("vv-gopen"))||{};}catch(e){return {};}})();
-document.addEventListener("toggle",function(e){var d=e.target;if(d&&d.dataset&&d.dataset.g){S.gopen[d.dataset.g]=d.open;try{localStorage.setItem("vv-gopen",JSON.stringify(S.gopen));}catch(x){}}},true);
+S.gopen=(function(){try{localStorage.removeItem("vv-gopen");return JSON.parse(sessionStorage.getItem("vv-gopen"))||{};}catch(e){return {};}})();
+var booting=true;
+/* every group starts closed when a page is opened */
+function grpClose(){if(booting)return;S.gopen={};try{sessionStorage.removeItem("vv-gopen");}catch(x){}}
+document.addEventListener("toggle",function(e){var d=e.target;if(d&&d.dataset&&d.dataset.g){S.gopen[d.dataset.g]=d.open;try{sessionStorage.setItem("vv-gopen",JSON.stringify(S.gopen));}catch(x){}}},true);
 function dnice(k){if(k==="Earlier")return k;var p=k.split("-").map(Number);var r=relDay(k);return (r?r+" \u00b7 ":"")+new Date(p[0],p[1]-1,p[2]).toLocaleDateString("en-IN",{weekday:"short",day:"numeric",month:"short"});}
 function dateGroups(list,keyFn,fn,pre,desc,tagFn,defOpen){
   var keys=[],map={};
@@ -535,7 +549,7 @@ function dateGroups(list,keyFn,fn,pre,desc,tagFn,defOpen){
   keys.sort();var ei=keys.indexOf("Earlier");if(pre==="o"||pre==="os"||pre==="p"){if(ei>-1){keys.splice(ei,1);keys.unshift("Earlier");}}else{if(desc)keys.reverse();if(ei>-1){keys.splice(ei,1);keys.push("Earlier");}}
   return keys.map(function(k){
     var id=pre+k,open=(id in S.gopen)?S.gopen[id]:defOpen(k),tg=tagFn(k);
-    var cl="dd";if(pre==="o"||pre==="os"){var tdy=today();cl="rg "+(k==="Earlier"||k<tdy?"ro":k===tdy?"rt":k===tomorrow()?"rm":"rx");}
+    var cl="dd";if(pre==="o"||pre==="os"||pre==="ok"){var tdy=today();cl="rg "+(k==="Earlier"||k<tdy?"ro":k===tdy?"rt":k===tomorrow()?"rm":"rx");}
     return '<details class="dg '+cl+'" data-g="'+esc(id)+'"'+(open?" open":"")+'><summary>'+(tg&&(pre==="o"||pre==="os")&&k!=="Earlier"?esc(tg+" \u00b7 "+dnice(k).replace(/^.* \u00b7 /,"")):esc(dnice(k))+(tg?" \u00b7 "+esc(tg):""))+' <small>('+map[k].length+')</small>'+(pre==="o"&&k===today()?function(){var c=cutLeft(map[k]);return ' <span class="cut'+(c.bad?" bad":"")+'">'+c.t+'</span>';}():"")+'</summary>'+map[k].map(function(x,i){return fn(x,i+1);}).join("")+'</details>';
   }).join("");
 }
@@ -558,30 +572,31 @@ function oCard(o,n){
   var cx=S.cxl[o.oid],tick="",td=today(),pr=o.ship&&/prime|same|next/i.test(o.ship);
   if(S.pick&&o.st===0&&oCtx==="p")tick='<input class="chk" type="checkbox" data-pick="1" aria-label="Select this order"'+(S.pick[o.id]?" checked":"")+'>';
   else if(o.st===1&&oCtx==="o"&&hasDoc(o)&&!cx)tick='<input class="chk" type="checkbox" data-ps="'+o.id+'" aria-label="Select to print"'+(prtSel[o.id]?" checked":"")+'>';
-  var im=skuImg(o.sku),om=(Number(o.qty)>1?chip("Qty "+o.qty,"qty multi"):"<span>Qty 1</span>")+(rs(o.price)?"<span>"+rs(o.price)+" + GST</span>":"")+(pr&&o.st===0?chip(o.ship):"")+(pr&&o.st===0&&o.by===td&&lf?'<span'+(lf.bad?' class="r"':"")+'>'+esc(lf.t)+'</span>':"")+(o.st===1&&o.slot?"<span>Pickup "+esc(o.slot)+"</span>":"")+(o.st===1&&hasDoc(o)&&(o.prtR||o.prtS)?"<span>"+(o.prtR&&o.prtS?"Printed \u2713":"Partly printed")+"</span>":"");
+  var im=skuImg(o.sku),q=Number(o.qty)||1,az=o.mkt==="Amazon"&&/^\d{3}-\d{7}-\d{7}$/.test(o.oid||""),eid=encodeURIComponent(o.oid),A="https://sellercentral.amazon.in/";
   var h='<div class="task oc'+(late?" late":"")+(o.st===3?" done":"")+'" data-oid="'+o.id+'">'+(cx?'<div class="cxln">\u26d4 Cancelled by buyer. Do not ship.</div>':S.sus[o.oid]?'<div class="susln">\u26a0 Suspicious: '+esc(S.sus[o.oid].why||"check this order")+'</div>':"");
-  h+='<div class="osh">'+tick+ohd(o.id,(im?'<img class="oimg" loading="lazy" alt="" src="'+esc(im)+'">':"")+'<div class="otx"><div class="t">'+(n?'<span class="num">'+n+'.</span> ':"")+esc(o.prod)+'</div><div class="om">'+om+'</div></div>')+'</div>';
+  h+=oHead(tick,n,o.oid,q)+'<div class="obx"><div class="opr">'+(im?'<img class="oimg" loading="lazy" alt="" src="'+esc(im)+'">':"")+'<div class="otx"><div class="t">'+esc(o.prod)+'</div><div class="om">'+(rs(o.price)?"<b>"+rs(o.price)+"</b> + GST":"")+(q>1?'<span class="r">Pack '+q+' pieces</span>':"")+(pr?chip(o.ship):"")+'</div></div></div>';
+  var fld=function(k,lab){return oRow(lab,o[k]?"<b>"+esc(o[k])+"</b>":'<input data-of="'+k+'" aria-label="'+lab+'" placeholder="Not captured yet">');},pf=pfOf(o.oid);
+  h+='<dl class="odl">'+oRow("Ship by",'<b>'+nice(o.by)+'</b>'+(lf&&(lf.bad||o.by===td)?'<br><span class="'+(lf.bad?"r":"")+'">'+esc(o.by<td?"Date passed":lf.t)+'</span>':""))+(o.sku?oRow("SKU",esc(o.sku)):"");
+  if(o.slot)h+=oRow("Pickup",'<b>'+esc(o.slot)+'</b>');
+  if(o.st>0)h+=fld("inv","Invoice")+fld("awb","Tracking");
+  if(rs(o.fee))h+=oRow("Shipping fee",rs(o.fee));
+  if(pf&&pf.done)h+=oRow("Profit",rs0(pf.profit)+(pf.sd?"":" before Amazon fees"));
+  if(o.st>0&&hasDoc(o))h+=oRow("Label",o.prtR&&o.prtS?"Both printed \u2713":(o.prtR||o.prtS)?"Partly printed":"Saved, not printed");
+  h+='</dl>';
   if(o.st===1&&!cx)h+='<div class="hrow"><label class="hand"><input type="checkbox" data-hand="1"> Picked up by courier</label><label class="hand"><input type="checkbox" data-hbu="1"> Handed over by us</label></div>';
   if(o.st===2&&!cx)h+='<div class="hrow"><label class="hand"><input type="checkbox" data-dlv="1"> Handed over, complete this order</label></div>';
-  h+='<div class="obd"'+(S.cop[o.id]?"":" hidden")+'>';
-  h+='<div class="meta">'+esc(o.mkt)+" order <b>"+esc(o.oid)+"</b>, ship by "+nice(o.by)+(o.sku?", SKU "+esc(o.sku):"")+'</div>';
-  h+=(Number(o.qty)>1?chip("QTY "+o.qty+" - pack "+o.qty+" pieces","qty multi"):"")+chip(OST[o.st],"st")+(lf?chip(lf.t,lf.bad?"bad":""):"")+(pr?chip(o.ship):"")+(o.slot?chip("Pickup "+o.slot):"")+(o.fee?chip("Fee Rs "+o.fee):"")+(o.st>0&&hasDoc(o)?chip(o.prtR&&o.prtS?"Both printed":(o.prtR||o.prtS)?"Partly printed":"Label saved"):"");
-  var pf=S.cop[o.id]?mRows().filter(function(x){return x.oid===o.oid;})[0]:null;if(pf&&pf.done)h+=chip("Profit "+rs0(pf.profit)+(pf.sd?"":" before Amazon fees"));
-  if(o.st>0){
-    var fld=function(k,lab,ph){return o[k]?'<div><label>'+lab+'</label><div class="t" style="font-size:1rem">'+esc(o[k])+'</div></div>':'<div><label>'+lab+'</label><input data-of="'+k+'" placeholder="'+ph+'"></div>';};
-    h+='<div class="grid">'+fld("inv","Invoice number","Not captured yet")+fld("awb","Tracking number (AWB)","Not captured yet")+'</div>';
-  }
   h+='<div class="acts">';
-  if(o.mkt==="Amazon"&&/^\d{3}-\d{7}-\d{7}$/.test(o.oid||"")){
-    if(o.st===0)h+='<a class="btn nx" target="_blank" rel="noopener" href="https://sellercentral.amazon.in/easyship/schedule?orderID='+encodeURIComponent(o.oid)+'">Schedule pickup on Amazon</a><button type="button" class="btn" data-a="mbk">Mark as booked</button>';
-    h+='<a class="btn" target="_blank" rel="noopener" href="https://sellercentral.amazon.in/orders-v3/order/'+encodeURIComponent(o.oid)+'">Open order</a>';
-  }
-  if(o.st>0&&!hasDoc(o)&&o.mkt==="Amazon"&&/^\d{3}-\d{7}-\d{7}$/.test(o.oid||""))h+='<a class="btn nx" target="_blank" rel="noopener" href="https://sellercentral.amazon.in/easyship/print-documents?orderID='+encodeURIComponent(o.oid)+'">Reprint label and invoice on Amazon</a>';
+  if(az&&o.st===0)h+='<a class="btn nx" target="_blank" rel="noopener" href="'+A+'easyship/schedule?orderID='+eid+'">Schedule pickup</a><button type="button" class="btn" data-a="mbk">Mark as booked</button>';
   if(o.st>0&&hasDoc(o))h+='<button class="btn nx" data-a="prec" type="button">Print record'+(o.prtR?" \u2713":"")+'</button><button class="btn nx" data-a="pstk" type="button">Print sticker'+(o.prtS?" \u2713":"")+'</button>';
-  if(o.st>0)h+='<button class="btn" data-a="back">Undo last step</button>';
-  h+='</div></div></div>';
-  return h;
+  if(o.st>0&&!hasDoc(o)&&az)h+='<a class="btn nx" target="_blank" rel="noopener" href="'+A+'easyship/print-documents?orderID='+eid+'">Reprint on Amazon</a>';
+  if(az)h+='<a class="btn" target="_blank" rel="noopener" href="'+A+'orders-v3/order/'+eid+'">Open order</a>';
+  if(o.st>0)h+='<button class="btn" type="button" data-a="back">Undo last step</button>';
+  return h+'</div></div></div>';
 }
+function oHead(tick,n,oid,q){return '<div class="osh">'+tick+(n?'<span class="onum">'+n+'</span>':"")+'<b class="oid">'+esc(oid)+'</b>'+(q>1?chip("Qty "+q,"qty multi"):'<span class="oq">Qty 1</span>')+'</div>';}
+function oRow(l,v){return '<div><dt>'+l+'</dt><dd>'+v+'</dd></div>';}
+/* profit of each order, worked out once for every redraw */
+function pfOf(oid){if(!S.pfm){S.pfm={};try{mRows().forEach(function(x){S.pfm[x.oid]=x;});}catch(e){}}return S.pfm[oid];}
 function pendingOrders(){return S.orders.filter(function(o){return bz(o)&&o.st===0&&!S.cxl[o.oid];}).sort(function(a,b){return a.by<b.by?-1:1;});}
 var procList=[];
 function procAsk(list){
@@ -840,7 +855,8 @@ $("prtBox").addEventListener("click",function(e){
 });
 var cQ="",CXA=(function(){try{return JSON.parse(localStorage.getItem("vv-cxa"))||{};}catch(e){return {};}})();
 var MON=["January","February","March","April","May","June","July","August","September","October","November","December"];
-function hCard(r){var id="h"+r[0];return '<div class="task oc">'+ohd(id,'<div class="otx"><div class="t">'+esc(r[4]||"Product not known")+'</div><div class="om"><span>Qty '+esc(r[5]||1)+'</span>'+(rs(r[6])?"<span>"+rs(r[6])+"</span>":"")+(r[7]?"<span>"+esc(r[7])+"</span>":"")+'</div></div>')+'<div class="obd"'+(S.cop[id]?"":" hidden")+'><div class="meta">Order <b>'+esc(r[0])+'</b></div><div class="meta">Invoice: <b>'+esc(r[8]||"not captured")+'</b> &nbsp; Tracking: '+esc(r[9]||"not captured")+'</div><div class="meta">Ordered '+esc(r[2]||"?")+(r[3]?", ship by "+esc(r[3]):"")+'</div></div></div>';}
+function hCard(r,n){
+  return '<div class="task oc">'+oHead("",n,r[0],Number(r[5])||1)+'<div class="obx"><div class="opr"><div class="otx"><div class="t">'+esc(r[4]||"Product not known")+'</div><div class="om">'+(rs(r[6])?"<b>"+rs(r[6])+"</b> + GST":"")+(r[7]?chip(r[7],"st"):"")+'</div></div></div><dl class="odl">'+(r[2]?oRow("Ordered",esc(nice(String(r[2]).slice(0,10)))):"")+(r[3]?oRow("Ship by",esc(nice(String(r[3]).slice(0,10)))):"")+oRow("Invoice",r[8]?"<b>"+esc(r[8])+"</b>":"Not captured")+oRow("Tracking",r[9]?"<b>"+esc(r[9])+"</b>":"Not captured")+'</dl></div></div>';}
 function cmHtml(cmp,td,none,opn,emp){
   var seen={};S.orders.forEach(function(o){seen[o.oid]=1;});
   var items=cmp.map(function(o){return {by:o.by||"Earlier",o:o,q:(o.oid+" "+o.prod+" "+(o.inv||"")+" "+(o.awb||"")).toLowerCase()};});
@@ -849,7 +865,7 @@ function cmHtml(cmp,td,none,opn,emp){
     var d=String(r[3]||r[2]||"");d=/^\d{4}-\d\d-\d\d/.test(d)?d.slice(0,10):"Earlier";
     items.push({by:d,r:r,q:(r[0]+" "+r[4]+" "+(r[8]||"")+" "+(r[9]||"")).toLowerCase()});
   });
-  var fn=function(x,i){return x.o?oCard(x.o,i):hCard(x.r);},by=function(x){return x.by;};
+  var fn=function(x,i){return x.o?oCard(x.o,i):hCard(x.r,i);},by=function(x){return x.by;};
   var q=cQ.trim().toLowerCase();
   if(q){
     var f=items.filter(function(x){return x.q.indexOf(q)>-1;}).sort(function(a,b){return a.by<b.by?1:-1;});
@@ -867,12 +883,13 @@ function cmHtml(cmp,td,none,opn,emp){
   return h;
 }
 function renderOrders(){
+  S.pfm=null;
   var l=S.orders.filter(bz),td=today(),tm=tomorrow();
   var pend=l.filter(function(o){return o.st===0&&!S.cxl[o.oid];});
   var sched=l.filter(function(o){return o.st===1&&!S.cxl[o.oid];});
   var pk=l.filter(function(o){return o.st===2&&!S.cxl[o.oid];});
   var cmp=l.filter(function(o){return S.cxl[o.oid]||o.st===3;});
-  var lab=function(k){return k==="Earlier"?"Overdue":k<td?"Overdue":k===td?"Ship today":k===tm?"Ship tomorrow":"";},opn=function(k){return k===td;};
+  var lab=function(k){return k==="Earlier"?"Overdue":k<td?"Overdue":k===td?"Ship today":k===tm?"Ship tomorrow":"";},opn=function(){return false;};
   var none=function(){return "";};
   var emp=function(t){return '<div class="empty">'+t+'</div>';};
   var by=function(o){return o.by;};
@@ -906,6 +923,7 @@ $("views").addEventListener("click",function(e){
   ["tasks","orders","returns","stock","ask","money","hisaab"].forEach(function(v){$("v-"+v).hidden=(v!==b.dataset.v);});
   tabsVis(b.dataset.v);vtSet(b.dataset.v);window.scrollTo(0,0);
   try{localStorage.setItem("vv-view",b.dataset.v);}catch(x){}
+  grpClose();if(b.dataset.v==="orders")renderOrders();if(b.dataset.v==="returns")renderReturns();
   if(b.dataset.v==="money")renderMoney();
   if(b.dataset.v==="hisaab")hisOpen();
   if(b.dataset.v==="stock"&&(!stkAt||Date.now()-stkAt>60000))stkFetch(!!STK);
@@ -1092,10 +1110,10 @@ function renderReturns(){
   var tr=op.filter(function(r){return !r.recv;}),ru=op.filter(function(r){return r.recv&&!s1done(r);}),rk=op.filter(function(r){return r.recv&&s1done(r)&&isBad(r)&&!r.filed;}),ri=op.filter(function(r){return r.recv&&s1done(r)&&!(isBad(r)&&!r.filed)&&!r.invCx;});
   var gd=function(arr,pre){var wt=pre==="rg-wait-";return dateGroups(arr,function(r){return r.d;},rCard,pre,true,function(k){return k===td?"Today":"";},function(k){return wt||k===td||k==="Earlier";});};
   var sec=function(title,arr,pre,open){return arr.length?'<details class="dg rg '+({"rg-wait":"rw","rg-unchk":"ru","rg-claim":"rk","rg-inv":"ri","rg-done":"rc"}[pre]||"")+'" data-g="'+pre+'"'+(((pre in S.gopen)?S.gopen[pre]:open)?" open":"")+'><summary>'+title+' <small>('+arr.length+')</small></summary>'+gd(arr,pre+"-")+'</details>':"";};
-  h+=sec("1. Received, to open and check",ru,"rg-unchk",true);
-  h+=sec("2. To raise claim",rk,"rg-claim",true);
-  h+=sec("3. To cancel invoice",ri,"rg-inv",true);
-  h+=sec("Other returns, on the way (not received yet)",tr,"rg-wait",true);
+  h+=sec("1. Received, to open and check",ru,"rg-unchk",false);
+  h+=sec("2. To raise claim",rk,"rg-claim",false);
+  h+=sec("3. To cancel invoice",ri,"rg-inv",false);
+  h+=sec("Other returns, on the way (not received yet)",tr,"rg-wait",false);
   if(!op.length)h='<div class="empty">No open returns. They appear here by themselves from your email.</div>';
   var dn=l.filter(function(r){return r.st===3;}).slice(-30).reverse();
   if(dn.length)h+='<details class="dg rg rc" data-g="rg-done"'+((("rg-done" in S.gopen)&&S.gopen["rg-done"])?" open":"")+'><summary>Completed returns <small>('+dn.length+')</small></summary>'+dn.map(function(r){return rCard(r);}).join("")+'</details>';
@@ -2091,7 +2109,7 @@ function oSet(v){
   if(["new","sch","pk","cm"].indexOf(v)<0)v="new";
   var changed=(v!==oSubV);
   oSubV=v;try{localStorage.setItem("vv-osub",v);}catch(x){}
-  if(changed){Object.keys(S.gopen).forEach(function(k){if(/^(o|os|ok|od|p)(\d{4}-\d\d-\d\d|Earlier)$/.test(k)||k.indexOf("cm")===0)delete S.gopen[k];});try{localStorage.setItem("vv-gopen",JSON.stringify(S.gopen));}catch(x){}}
+  if(changed)grpClose();
   document.querySelectorAll("#oSub .stab").forEach(function(b){b.setAttribute("aria-pressed",b.dataset.s===v?"true":"false");});
   ["new","sch","pk","cm"].forEach(function(k){$("op-"+k).hidden=(k!==v);});
   if(v==="new"){
@@ -2141,6 +2159,7 @@ load();document.getElementById("f-due").value=today();applyBiz();render();
   try{v=localStorage.getItem("vv-view")||"";sub=localStorage.getItem("vv-osub")||"";sy=Number(sessionStorage.getItem("vv-scroll")||0);}catch(x){}
   if(v&&v!=="tasks"){var vb=document.querySelector('.vtab[data-v="'+v+'"]');if(vb)vb.click();}
   if(v==="orders"&&sub){oSet(sub);}
+  booting=false;
   if(sy)setTimeout(function(){window.scrollTo(0,sy);},350);
   var sv2=function(){try{sessionStorage.setItem("vv-scroll",String(window.scrollY));}catch(x){}};
   document.addEventListener("visibilitychange",function(){if(document.hidden)sv2();});window.addEventListener("pagehide",sv2);
