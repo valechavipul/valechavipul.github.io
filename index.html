@@ -1213,7 +1213,7 @@ $("pOut").addEventListener("click",function(e){
 });
 function pkFill(){}
 function gcfg(){try{return JSON.parse(localStorage.getItem("vv-gmail"))||{};}catch(e){return {};}}
-function gmSay(t){$("gmMsg").textContent=t;$("gmNote").textContent=t;var u=/^Not connected/.test(t||"")?"Email not linked yet":/^Gmail is limited/.test(t||"")?"Email limit reached, showing saved orders":t;$("upd").textContent=u?"\u00b7 "+u:"";}
+function gmSay(t){$("gmMsg").textContent=t;$("gmNote").textContent=t;var u=/^Not connected/.test(t||"")?"Email not linked yet":/^Google\u2019s email limit/.test(t||"")?"Email limit reached, showing saved orders":/^Could not read new email/.test(t||"")?"New email not read, showing saved orders":t;$("upd").textContent=u?"\u00b7 "+u:"";}
 
 var shTm=null;
 function shLinks(){var u;try{u=JSON.parse(localStorage.getItem("vv-sheets")||"{}");}catch(e){u={};}
@@ -1289,7 +1289,7 @@ function fetchReturns(quiet){
   .then(function(r){return r.json();})
   .then(function(j){
     gmBusy=false;
-    if(!j||!j.ok){gmSay("Gmail is limited right now ("+(j&&j.error&&/too many/i.test(j.error)?"daily quota":(j&&j.error?j.error:"unknown error"))+"). Showing orders from the Drive sheets.");offlineSync();return;}
+    if(!j||!j.ok){gmSay(j&&/too many times|quota/i.test(j.error||"")?"Google\u2019s email limit for today is used up. It comes back by itself within a day. Showing orders from the Drive sheets.":"Could not read new email now ("+((j&&j.error)||"unknown error")+"). Showing orders from the Drive sheets.");offlineSync();return;}
     sySave(j);
     var added=0,td=today();
     var rn=S.returns.length;S.returns=S.returns.filter(function(r){return r.track||!/^\s*<?https?:/.test(r.prod||"");});if(S.returns.length!==rn)sv("vv-returns",S.returns);
