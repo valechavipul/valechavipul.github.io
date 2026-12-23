@@ -362,7 +362,7 @@ function card(t,late){
   if(wa&&!t.done)h+='<div class="acts"><a class="btn wa" href="'+wa+'" target="_blank" rel="noopener">Send WhatsApp reminder</a></div>';
   h+='<div class="obd"'+(S.cop[t.id]?"":" hidden")+'>';
   if(t.note)h+='<div class="meta">'+esc(t.note)+'</div>';
-  h+='<span class="tag">'+esc(BIZ[t.biz])+'</span><span class="tag">'+esc(typeName(t.type))+'</span>';
+  h+='<span class="tag">'+esc(BIZ[t.biz])+'</span><span class="tag">'+esc(typeName(t.type))+'</span>'+(t.sid?'<span class="tag">From Claude</span>':"");
   if(t.repeat&&t.repeat!=="none")h+='<span class="tag">'+REP[t.repeat]+'</span>';
   return h+'<div class="acts"><button class="btn del" data-del="1">Delete</button></div></div></div>';
 }
@@ -522,12 +522,12 @@ form.addEventListener("submit",function(e){
 document.getElementById("lists").addEventListener("click",function(e){
   var card=e.target.closest(".task");if(!card)return;
   var t=S.tasks.filter(function(x){return x.id===card.dataset.id;})[0];if(!t)return;
-  if(e.target.dataset.del){if(!window.confirm("Delete this task?"))return;S.tasks=S.tasks.filter(function(x){return x!==t;});save();render();return;}
+  if(e.target.dataset.del){if(!window.confirm("Delete this task?"))return;S.tasks=S.tasks.filter(function(x){return x!==t;});save();tkDone(t);render();return;}
   if(e.target.classList.contains("chk")){
     if(!window.confirm(t.done?"Mark this task as not done?":"Mark this task as done?")){e.target.checked=!e.target.checked;return;}
-    if(t.done){t.done=false;}
+    if(t.done){t.done=false;delete t.sid;}
     else if(t.repeat&&t.repeat!=="none"){t.due=addRep(t.due,t.repeat);}
-    else{t.done=true;t.doneAt=new Date().toISOString();}
+    else{t.done=true;t.doneAt=new Date().toISOString();tkDone(t);}
     save();render();
   }
 });
@@ -1564,7 +1564,7 @@ $("v-money").addEventListener("change",function(e){
   var y=window.scrollY,ne=i.closest(".ci").nextElementSibling;if(!ne||!ne.querySelector("input")||document.activeElement===document.body){renderMoney();window.scrollTo(0,y);if($("ciMsg"))$("ciMsg").textContent="Saving...";}
 });
 /* ---- backup of this phone in your Drive ---- */
-var BKK=["vv-desk","vv-orders","vv-returns","vv-cxl","vv-sus","vv-susok","vv-cxa","vv-pickup2","vv-sugx","vv-stk-by","vv-size","vv-theme","vv-rcm","vv-cost","vv-biz"],bkBusy=false,bkAv=null;
+var BKK=["vv-desk","vv-orders","vv-returns","vv-cxl","vv-sus","vv-susok","vv-cxa","vv-pickup2","vv-sugx","vv-tkx","vv-stk-by","vv-size","vv-theme","vv-rcm","vv-cost","vv-biz"],bkBusy=false,bkAv=null;
 function bkDev(){var d=lookGet("vv-dev");if(!d){d=uid();try{localStorage.setItem("vv-dev",d);}catch(e){}}return d;}
 function bkHash(t){var h=5381;for(var i=0;i<t.length;i++)h=((h*33)^t.charCodeAt(i))>>>0;return h+"."+t.length;}
 function bkWorth(){return S.tasks.length>0||S.returns.some(function(r){return r.recv&&r.d>CUT;})||S.orders.some(function(o){return o.hdAt||o.dlAt||o.man;});}
@@ -2176,9 +2176,21 @@ $("sugBox").addEventListener("click",function(e){
   var cg=gcfg();if(cg.url&&cg.key)procApi("sugdone",{id:id}).catch(function(){});
   sugRender();if(a==="add")render();
 });
+// Tasks sent by Claude: each one is added to the task list once. Finishing or deleting it on one phone finishes it on the others.
+function tkTake(l,dn){
+  var x=ldj("vv-tkx"),ch=false;
+  l.forEach(function(s){
+    if(!s.id||x.indexOf(s.id)>-1||dn.indexOf(s.id)>-1||S.tasks.some(function(t){return t.sid===s.id;}))return;
+    addTaskObj({title:s.title,biz:s.biz,type:s.type,due:s.due||today(),note:s.note});S.tasks[S.tasks.length-1].sid=s.id;x.push(s.id);ch=true;
+  });
+  S.tasks.forEach(function(t){if(t.sid&&!t.done&&dn.indexOf(t.sid)>-1){t.done=true;t.doneAt=new Date().toISOString();ch=true;}});
+  if(!ch)return;
+  save();try{localStorage.setItem("vv-tkx",JSON.stringify(x.slice(-400)));}catch(e){}render();
+}
+function tkDone(t){var c=gcfg();if(t&&t.sid&&c.url&&c.key)procApi("sugdone",{id:t.sid}).catch(function(){});}
 function sugFetch(){
   var c=gcfg();if(!c.url||!c.key)return;
-  procApi("sugget").then(function(j){if(!j||!j.ok||!j.items)return;try{localStorage.setItem("vv-sug",JSON.stringify(j.items));}catch(e){}sugRender();}).catch(function(){});
+  procApi("sugget").then(function(j){if(!j||!j.ok||!j.items)return;tkTake(j.tasks||[],j.done||[]);try{localStorage.setItem("vv-sug",JSON.stringify(j.items));}catch(e){}sugRender();}).catch(function(){});
 }
 sugRender();setTimeout(sugFetch,5000);setInterval(function(){if(!document.hidden)sugFetch();},600000);
 
