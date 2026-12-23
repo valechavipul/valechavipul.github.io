@@ -190,7 +190,7 @@ main{padding:12px 14px calc(var(--nav) + 28px)}
 #oWrap .task.oc{padding:0;overflow:hidden;border:2px solid color-mix(in srgb,var(--steel) 45%,var(--line));border-radius:14px;margin:0 0 18px;box-shadow:0 2px 6px rgba(0,0,0,.12)}#oWrap .task.oc.late{border-color:var(--danger)}#oWrap .task.oc:last-child{margin-bottom:4px}
 #oWrap .osh{background:color-mix(in srgb,var(--steel) 17%,var(--surface));padding:9px 12px;gap:9px;border-bottom:1px solid color-mix(in srgb,var(--steel) 30%,var(--line))}#oWrap .late .osh{background:color-mix(in srgb,var(--danger) 14%,var(--surface))}
 .onum{flex:none;min-width:27px;height:27px;border-radius:14px;padding:0 6px;background:var(--steel);color:var(--bg);font-weight:800;font-size:.9rem;display:flex;align-items:center;justify-content:center}.late .onum{background:var(--danger);color:#fff}.oid{flex:1;min-width:0;font-size:clamp(.8rem,3.8vw,.96rem);overflow-wrap:anywhere}.oq{color:var(--mute);font-size:.86rem;font-weight:700;white-space:nowrap}.osh .tag.multi{margin:0;font-size:.84rem;white-space:nowrap}
-.obx{padding:11px 12px 12px}.opr{display:flex;gap:11px;align-items:flex-start}#oWrap .opr .oimg{float:none;margin:0;width:60px;height:60px;flex:none}#oWrap .opr .t{display:block;-webkit-line-clamp:none;overflow:visible;font-size:.95rem}#oWrap .task.oc.done .t{text-decoration:none;color:var(--ink)}
+.obx{padding:11px 12px 12px}.opr{display:flex;gap:11px;align-items:flex-start}#oWrap .opr .oimg{float:none;margin:0;width:52px;height:52px;flex:none}.onm{font-weight:700;color:var(--ink);font-size:.98rem;line-height:1.3;overflow-wrap:anywhere;margin:0 0 8px}.onm.cut{display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;margin-bottom:2px}.onm.tap{cursor:pointer}.onb{border:0;background:transparent;color:var(--steel);font:inherit;font-size:.86rem;font-weight:700;padding:5px 0 9px;cursor:pointer;text-decoration:underline}#oWrap .opr{align-items:center}
 .odl{margin:9px 0 0;font-size:.9rem}.odl>div{display:flex;gap:10px;padding:4px 0;border-top:1px solid var(--line)}.odl dt{flex:0 0 6.4em;color:var(--mute)}.odl dd{flex:1;min-width:0;margin:0;overflow-wrap:anywhere}.odl .r{color:var(--danger);font-weight:700}.odl input{padding:6px 8px;font-size:.88rem;min-height:0;width:100%}
 #oWrap .oc .acts{gap:7px;margin-top:10px}#oWrap .oc .acts .btn{flex:1 1 42%;font-size:.86rem;padding:7px 6px;text-align:center}
 #oWrap .rg,#oWrap .dg{margin:0 0 14px}#oWrap .rg[open]{overflow:visible;border:2px solid var(--gc);background:color-mix(in srgb,var(--ink) 7%,var(--bg));padding:0 9px 9px}#oWrap .rg>summary{border:2px solid var(--gc);font-size:1.06rem}
@@ -540,8 +540,9 @@ function group(title,arr,fn){return arr.length?'<h2>'+title+' <small>('+arr.leng
 S.gopen=(function(){try{localStorage.removeItem("vv-gopen");return JSON.parse(sessionStorage.getItem("vv-gopen"))||{};}catch(e){return {};}})();
 var booting=true;
 /* every group starts closed when a page is opened */
-function grpClose(){if(booting)return;S.gopen={};try{sessionStorage.removeItem("vv-gopen");}catch(x){}}
-document.addEventListener("toggle",function(e){var d=e.target;if(d&&d.dataset&&d.dataset.g){S.gopen[d.dataset.g]=d.open;try{sessionStorage.setItem("vv-gopen",JSON.stringify(S.gopen));}catch(x){}}},true);
+function grpClose(){if(booting)return;S.gopen={};S.nmo={};try{sessionStorage.removeItem("vv-gopen");}catch(x){}}
+document.addEventListener("toggle",function(e){var d=e.target;if(d&&d.dataset&&d.dataset.g){S.gopen[d.dataset.g]=d.open;try{sessionStorage.setItem("vv-gopen",JSON.stringify(S.gopen));}catch(x){}if(d.open&&d.closest("#oWrap"))nmFit(d);}},true);
+window.addEventListener("resize",function(){nmFit($("oWrap"));});
 function dnice(k){if(k==="Earlier")return k;var p=k.split("-").map(Number);var r=relDay(k);return (r?r+" \u00b7 ":"")+new Date(p[0],p[1]-1,p[2]).toLocaleDateString("en-IN",{weekday:"short",day:"numeric",month:"short"});}
 function dateGroups(list,keyFn,fn,pre,desc,tagFn,defOpen){
   var keys=[],map={};
@@ -574,7 +575,7 @@ function oCard(o,n){
   else if(o.st===1&&oCtx==="o"&&hasDoc(o)&&!cx)tick='<input class="chk" type="checkbox" data-ps="'+o.id+'" aria-label="Select to print"'+(prtSel[o.id]?" checked":"")+'>';
   var im=skuImg(o.sku),q=Number(o.qty)||1,az=o.mkt==="Amazon"&&/^\d{3}-\d{7}-\d{7}$/.test(o.oid||""),eid=encodeURIComponent(o.oid),A="https://sellercentral.amazon.in/";
   var h='<div class="task oc'+(late?" late":"")+(o.st===3?" done":"")+'" data-oid="'+o.id+'">'+(cx?'<div class="cxln">\u26d4 Cancelled by buyer. Do not ship.</div>':S.sus[o.oid]?'<div class="susln">\u26a0 Suspicious: '+esc(S.sus[o.oid].why||"check this order")+'</div>':"");
-  h+=oHead(tick,n,o.oid,q)+'<div class="obx"><div class="opr">'+(im?'<img class="oimg" loading="lazy" alt="" src="'+esc(im)+'">':"")+'<div class="otx"><div class="t">'+esc(o.prod)+'</div><div class="om">'+(rs(o.price)?"<b>"+rs(o.price)+"</b> + GST":"")+(q>1?'<span class="r">Pack '+q+' pieces</span>':"")+(pr?chip(o.ship):"")+'</div></div></div>';
+  h+=oHead(tick,n,o.oid,q)+'<div class="obx">'+oName(o.oid,o.prod)+'<div class="opr">'+(im?'<img class="oimg" loading="lazy" alt="" src="'+esc(im)+'">':"")+'<div class="otx"><div class="om">'+(rs(o.price)?"<b>"+rs(o.price)+"</b> + GST":"")+(q>1?'<span class="r">Pack '+q+' pieces</span>':"")+(pr?chip(o.ship):"")+'</div></div></div>';
   var fld=function(k,lab){return oRow(lab,o[k]?"<b>"+esc(o[k])+"</b>":'<input data-of="'+k+'" aria-label="'+lab+'" placeholder="Not captured yet">');},pf=pfOf(o.oid);
   h+='<dl class="odl">'+oRow("Ship by",'<b>'+nice(o.by)+'</b>'+(lf&&(lf.bad||o.by===td)?'<br><span class="'+(lf.bad?"r":"")+'">'+esc(o.by<td?"Date passed":lf.t)+'</span>':""))+(o.sku?oRow("SKU",esc(o.sku)):"");
   if(o.slot)h+=oRow("Pickup",'<b>'+esc(o.slot)+'</b>');
@@ -594,6 +595,23 @@ function oCard(o,n){
   return h+'</div></div></div>';
 }
 function oHead(tick,n,oid,q){return '<div class="osh">'+tick+(n?'<span class="onum">'+n+'</span>':"")+'<b class="oid">'+esc(oid)+'</b>'+(q>1?chip("Qty "+q,"qty multi"):'<span class="oq">Qty 1</span>')+'</div>';}
+/* the product name in at most 4 lines: the letters get a little smaller until it fits. A very long one opens with a tap. */
+function oName(id,t){return '<div class="onm" data-nm="'+esc(id)+'">'+esc(t)+'</div><button type="button" class="onb" data-nb="'+esc(id)+'" hidden>Show full name</button>';}
+S.nmo={};
+function nmFit(root){
+  if(!root)return;var rem=parseFloat(getComputedStyle(document.documentElement).fontSize)||16;
+  root.querySelectorAll(".onm").forEach(function(e){
+    if(!e.clientWidth)return;var f=rem*.98,min=Math.min(rem*.82,14),b=e.nextElementSibling;e.style.fontSize="";e.classList.remove("cut");
+    var big=function(){return e.offsetHeight>f*1.3*4+3;};
+    while(big()&&f>min){f=Math.max(min,f-rem*.03);e.style.fontSize=f+"px";}
+    var long=big(),op=long&&S.nmo[e.dataset.nm];
+    e.classList.toggle("cut",long&&!op);e.classList.toggle("tap",long);b.hidden=!long;b.textContent=op?"Show less":"Show full name";
+  });
+}
+document.addEventListener("click",function(e){
+  var x=e.target.closest&&e.target.closest(".onb,.onm.tap");if(!x)return;
+  var id=x.dataset.nb||x.dataset.nm;S.nmo[id]=!S.nmo[id];nmFit(x.closest(".task"));
+});
 function oRow(l,v){return '<div><dt>'+l+'</dt><dd>'+v+'</dd></div>';}
 /* profit of each order, worked out once for every redraw */
 function pfOf(oid){if(!S.pfm){S.pfm={};try{mRows().forEach(function(x){S.pfm[x.oid]=x;});}catch(e){}}return S.pfm[oid];}
@@ -856,7 +874,7 @@ $("prtBox").addEventListener("click",function(e){
 var cQ="",CXA=(function(){try{return JSON.parse(localStorage.getItem("vv-cxa"))||{};}catch(e){return {};}})();
 var MON=["January","February","March","April","May","June","July","August","September","October","November","December"];
 function hCard(r,n){
-  return '<div class="task oc">'+oHead("",n,r[0],Number(r[5])||1)+'<div class="obx"><div class="opr"><div class="otx"><div class="t">'+esc(r[4]||"Product not known")+'</div><div class="om">'+(rs(r[6])?"<b>"+rs(r[6])+"</b> + GST":"")+(r[7]?chip(r[7],"st"):"")+'</div></div></div><dl class="odl">'+(r[2]?oRow("Ordered",esc(nice(String(r[2]).slice(0,10)))):"")+(r[3]?oRow("Ship by",esc(nice(String(r[3]).slice(0,10)))):"")+oRow("Invoice",r[8]?"<b>"+esc(r[8])+"</b>":"Not captured")+oRow("Tracking",r[9]?"<b>"+esc(r[9])+"</b>":"Not captured")+'</dl></div></div>';}
+  return '<div class="task oc">'+oHead("",n,r[0],Number(r[5])||1)+'<div class="obx">'+oName(r[0],r[4]||"Product not known")+'<div class="opr"><div class="otx"><div class="om">'+(rs(r[6])?"<b>"+rs(r[6])+"</b> + GST":"")+(r[7]?chip(r[7],"st"):"")+'</div></div></div><dl class="odl">'+(r[2]?oRow("Ordered",esc(nice(String(r[2]).slice(0,10)))):"")+(r[3]?oRow("Ship by",esc(nice(String(r[3]).slice(0,10)))):"")+oRow("Invoice",r[8]?"<b>"+esc(r[8])+"</b>":"Not captured")+oRow("Tracking",r[9]?"<b>"+esc(r[9])+"</b>":"Not captured")+'</dl></div></div>';}
 function cmHtml(cmp,td,none,opn,emp){
   var seen={};S.orders.forEach(function(o){seen[o.oid]=1;});
   var items=cmp.map(function(o){return {by:o.by||"Earlier",o:o,q:(o.oid+" "+o.prod+" "+(o.inv||"")+" "+(o.awb||"")).toLowerCase()};});
@@ -903,7 +921,7 @@ function renderOrders(){
   $("cxAlert").innerHTML=al.map(function(o){return '<div class="panel" style="border-left:6px solid var(--bad,#c0392b);margin-bottom:10px"><b class="bad">\u26d4 Cancelled after booking</b><div class="meta">'+esc(o.prod||"Order")+' &nbsp; '+esc(o.oid)+'</div><p style="margin:6px 0">Do not hand this parcel to the courier. Cancel the pickup on Amazon if it is still booked.</p><div class="acts"><button type="button" class="btn" data-cxa="'+esc(o.oid)+'">Got it</button></div></div>';}).join("");
   var set=function(k,t){var b=document.querySelector('#oSub [data-s="'+k+'"] .n');if(b)b.textContent=t;};
   set("new",pend.length);set("sch",sched.length);set("pk",pk.length);set("cm",cmp.length);
-  newBar();
+  newBar();nmFit($("oWrap"));
 }
 $("oWrap").addEventListener("change",function(e){
   var c0=e.target.closest(".task");
