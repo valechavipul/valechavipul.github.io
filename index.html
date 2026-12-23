@@ -199,6 +199,7 @@ main{padding:12px 14px calc(var(--nav) + 28px)}
 #oWrap .rg[open] .task.oc{border:2px solid color-mix(in srgb,var(--steel) 45%,var(--line));border-radius:14px;margin:0 0 18px}#oWrap .rg[open] .task.oc.late{border-color:var(--danger)}#oWrap .rg[open] .task.oc:last-child{margin-bottom:4px}
 #oWrap .dd>summary{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:11px 14px;color:var(--ink);font-size:.96rem}#oWrap .dd[open]>summary{margin:0 0 10px;border-width:2px;border-color:var(--steel)}
 #stkTop .row{display:flex}#askIn{margin-top:10px}.panel .acts+.task{margin-top:12px}
+.skx{font-weight:600;color:var(--mute);font-size:.86em;white-space:nowrap}.nmr{display:flex;gap:11px;padding:12px 0;border-top:1px solid var(--line)}.nmr:first-of-type{border-top:0}.nmr>div{flex:1;min-width:0}.nmr .oimg{float:none;margin:0;width:48px;height:48px;flex:none}.nmr textarea{width:100%;font-weight:700;resize:vertical;min-height:0;margin:0 0 4px}.nmr .meta{margin:0;overflow-wrap:anywhere}.nmp{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:.8rem}
 </style>
 </head>
 <body>
@@ -214,6 +215,7 @@ main{padding:12px 14px calc(var(--nav) + 28px)}
   <button class="vtab" data-v="returns" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14l-5-5 5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>Returns</button>
   <button class="vtab" data-v="stock" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 12l9 5 9-5M3 16l9 5 9-5"/></svg>Stock</button>
   <button class="vtab" data-v="money" aria-pressed="false" hidden style="display:none">Sales</button>
+  <button class="vtab" data-v="names" aria-pressed="false" hidden style="display:none">Product names</button>
   <button class="vtab" data-v="hisaab" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h13v18H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M9 8h6M9 12h6M9 16h3"/></svg>Hisaab</button>
   <button class="vtab" data-v="ask" aria-pressed="false" hidden style="display:none">Ask</button>
 </div></nav>
@@ -277,6 +279,7 @@ main{padding:12px 14px calc(var(--nav) + 28px)}
 </div>
 
 <div id="v-money" hidden></div>
+<div id="v-names" hidden><p class="meta" style="margin-top:0">These names show in the app and in the data sheets, and your accountant can use them for the bills. Change a name and it saves by itself. The SKU is added in brackets. The same name for two SKUs gets LISTING 1, LISTING 2 by itself.</p><input id="nmQ" type="search" placeholder="Search name, SKU or Amazon name" aria-label="Search product names" style="width:100%"><p class="meta" id="nmMsg" aria-live="polite"></p><div id="nmL"></div></div>
 <div id="v-hisaab" class="hs" hidden></div>
 
 <div id="v-stock" hidden>
@@ -412,14 +415,16 @@ function renderHome(){
   var lt=j.late+v.late,rf=j.rf+v.rf;
   h+='<div class="hg">'+box("To book",j.n,v.n,"orders","new",lt?'<small class="r">'+lt+' late</small>':"")+box("Waiting for pickup",j.w,v.w,"orders","sch")+box("Returns to receive",j.r,v.r,"returns","")+box("Returns to finish",j.rf,v.rf,"returns","")+'</div>';
   var cd=S.returns.filter(function(r){return r.st<3&&isBad(r)&&!r.filed&&r.claimBy;}).sort(function(a,b){return a.claimBy<b.claimBy?-1:1;});
-  var uo=S.returns.filter(function(r){return r.st<3&&r.recv&&!r.chk&&!r.res&&r.rcAt&&addD(r.rcAt,CLAIM_DAYS-4)<=td;}).sort(function(a,b){return a.rcAt<b.rcAt?-1:1;});
+  var uo=S.returns.filter(function(r){return r.st<3&&r.recv&&!r.chk&&!r.res&&r.rcAt&&addD(r.rcAt,OPEN_DAYS)<=td;}).sort(function(a,b){return a.rcAt<b.rcAt?-1:1;});
   var al="",lk=function(r){return ' data-go="returns" data-sub="" data-gb="'+(r.biz==="vb"?"vb":"janta")+'"';};
   if(cd.length)al+='<button type="button" class="hal'+(cd[0].claimBy<=addD(td,2)?" r":"")+'"'+lk(cd[0])+'><span>'+cd.length+' claim'+(cd.length>1?"s":"")+' to file. '+(cd[0].claimBy<td?"Date passed: ":"File by ")+nice(cd[0].claimBy)+'</span>\u203a</button>';
-  if(uo.length)al+='<button type="button" class="hal"'+lk(uo[0])+'><span>'+uo.length+' return'+(uo.length>1?"s":"")+' to open and check. Claim time ends '+nice(addD(uo[0].rcAt,CLAIM_DAYS))+'</span>\u203a</button>';
+  var uz=uo.length?addD(claimStart(uo[0]),CLAIM_DAYS):"";
+  if(uo.length)al+='<button type="button" class="hal"'+lk(uo[0])+'><span>'+uo.length+' return'+(uo.length>1?"s":"")+' to open and check. Claim time '+(uz<td?"ended ":"ends ")+nice(uz)+'</span>\u203a</button>';
   h=h.replace('<div class="hg">',al+bkOffer()+'<div class="hg">');
   var mm=mStats(td.slice(0,7));
   h+='<button type="button" class="mo" data-go="money" data-sub="" data-gb="'+S.biz+'"><span><b>'+(rs(mm.janta.sale+mm.vb.sale)||"\u20b90")+'</b> sales this month<small>Janta '+(rs(mm.janta.sale)||"\u20b90")+', VB '+(rs(mm.vb.sale)||"\u20b90")+', before GST</small></span>\u203a</button>';
   h+='<button type="button" class="mo" data-go="hisaab" data-sub="" data-gb="'+S.biz+'"><span>'+(H.d?'<b>'+rs2(hisTotals().net)+'</b> to pay suppliers<small>Bills '+rs2(hisTotals().bill)+', cash slips '+rs2(hisTotals().cash)+'</small>':'<b>Hisaab</b><small>What you owe to suppliers. Open with your PIN.</small>')+'</span>\u203a</button>';
+  var nn=nmNew();if(Object.keys(S.nm).length)h+='<button type="button" class="mo" data-go="names" data-sub="" data-gb="'+S.biz+'"><span><b>Product names</b><small>'+(nn?'<span class="bad">'+nn+" product"+(nn>1?"s":"")+' without a name</span>':"See or change the names used in the app and the sheets")+'</small></span>\u203a</button>';
   $("home").innerHTML=h;
   $("lastUp").innerHTML=lastUp();
   if(document.documentElement.getAttribute("data-view")==="tasks")vtSet("tasks");
@@ -448,7 +453,7 @@ function lastUp(){
 }
 function vtSet(v){
   var H=new Date().getHours();
-  $("vt").textContent=v==="tasks"?(H<12?"Good morning":H<17?"Good afternoon":"Good evening")+", Vipul":{orders:"Online orders",returns:"Returns",stock:"Stock",ask:"Ask",money:"Sales and profit",hisaab:"Hisaab"}[v];
+  $("vt").textContent=v==="tasks"?(H<12?"Good morning":H<17?"Good afternoon":"Good evening")+", Vipul":{orders:"Online orders",returns:"Returns",stock:"Stock",ask:"Ask",money:"Sales and profit",hisaab:"Hisaab",names:"Product names"}[v];
 }
 function render(){claimFill();renderHome();renderTasks();renderOrders();renderReturns();}
 function renderTasks(){
@@ -583,9 +588,9 @@ function oCard(o,n){
   else if(o.st===1&&oCtx==="o"&&hasDoc(o)&&!cx)tick='<input class="chk" type="checkbox" data-ps="'+o.id+'" aria-label="Select to print"'+(prtSel[o.id]?" checked":"")+'>';
   var im=skuImg(o.sku),q=Number(o.qty)||1,az=o.mkt==="Amazon"&&/^\d{3}-\d{7}-\d{7}$/.test(o.oid||""),eid=encodeURIComponent(o.oid),A="https://sellercentral.amazon.in/";
   var h='<div class="task oc'+(late?" late":"")+(o.st===3?" done":"")+'" data-oid="'+o.id+'">'+(cx?'<div class="cxln">\u26d4 Cancelled by buyer. Do not ship.</div>':S.sus[o.oid]?'<div class="susln">\u26a0 Suspicious: '+esc(S.sus[o.oid].why||"check this order")+' <button type="button" class="susx" data-a="sus">Remove tag</button></div>':(S.rk[o.oid]&&o.st<2)?'<div class="rkln">Higher return chance: '+esc(S.rk[o.oid].w)+'</div>':"")+(ip?'<div class="prcln">'+(ip===2?"Being booked now":"Sent for booking, waiting")+'</div>':"");
-  h+=oHead(tick,n,o.oid,q)+'<div class="obx">'+oName(o.oid,o.prod)+'<div class="opr">'+(im?'<img class="oimg" loading="lazy" alt="" src="'+esc(im)+'">':"")+'<div class="otx"><div class="om">'+(rs(o.price)?"<b>"+rs(o.price)+"</b> + GST":"")+(q>1?'<span class="r">Pack '+q+' pieces</span>':"")+(pr?chip(o.ship):"")+'</div></div></div>';
+  h+=oHead(tick,n,o.oid,q)+'<div class="obx">'+oName(o.oid,nmHtml(o))+(o.sku&&!/[+,]/.test(o.sku)&&!S.nm[o.sku]&&Object.keys(S.nm).length?'<button type="button" class="onb" data-nmo="'+esc(o.sku)+'">Give it a short name</button>':"")+'<div class="opr">'+(im?'<img class="oimg" loading="lazy" alt="" src="'+esc(im)+'">':"")+'<div class="otx"><div class="om">'+(rs(o.price)?"<b>"+rs(o.price)+"</b> + GST":"")+(q>1?'<span class="r">Pack '+q+' pieces</span>':"")+(pr?chip(o.ship):"")+'</div></div></div>';
   var fld=function(k,lab){return oRow(lab,o[k]?"<b>"+esc(o[k])+"</b>":'<input data-of="'+k+'" aria-label="'+lab+'" placeholder="Not captured yet">');},pf=pfOf(o.oid);
-  h+='<dl class="odl">'+oRow("Ship by",'<b>'+nice(o.by)+'</b>'+(lf&&(lf.bad||o.by===td)?'<br><span class="'+(lf.bad?"r":"")+'">'+esc(o.by<td?"Date passed":lf.t)+'</span>':""))+(o.sku?oRow("SKU",esc(o.sku)):"");
+  h+='<dl class="odl">'+oRow("Ship by",'<b>'+nice(o.by)+'</b>'+(lf&&(lf.bad||o.by===td)?'<br><span class="'+(lf.bad?"r":"")+'">'+esc(o.by<td?"Date passed":lf.t)+'</span>':""))+(o.sku&&!nmParts(o.sku)?oRow("SKU",esc(o.sku)):"");
   if(o.slot)h+=oRow("Pickup",'<b>'+esc(o.slot)+'</b>');
   if(o.st>0)h+=fld("inv","Invoice")+fld("awb","Tracking");
   if(rs(o.fee))h+=oRow("Shipping fee",rs(o.fee));
@@ -603,8 +608,84 @@ function oCard(o,n){
   return h+'</div></div></div>';
 }
 function oHead(tick,n,oid,q){return '<div class="osh">'+tick+(n?'<span class="onum">'+n+'</span>':"")+'<b class="oid">'+esc(oid)+'</b>'+(q>1?chip("Qty "+q,"qty multi"):'<span class="oq">Qty 1</span>')+'</div>';}
+/* ---- product names: his short name for each SKU, with the SKU in brackets. Kept in the script, so every phone and the sheets show the same. ---- */
+S.nm=(function(){try{return JSON.parse(localStorage.getItem("vv-nm"))||{};}catch(e){return {};}})();
+var NMQ=(function(){try{return JSON.parse(localStorage.getItem("vv-nmq"))||{};}catch(e){return {};}})(),NMI={raw:null};
+function nmKey(p){return String(p||"").toLowerCase().replace(/\s+/g," ").trim();}
+function nmIdx(){
+  var raw=localStorage.getItem("vv-olog")||"";if(NMI.raw===raw)return NMI;
+  var x={raw:raw,o:{},t:{},s:{}};
+  olRows().forEach(function(r){var k=r[15];if(!k)return;x.o[r[0]]=k;(x.t[nmKey(r[4])]=x.t[nmKey(r[4])]||{})[k]=1;if(/[+,]/.test(k))return;
+    var z=x.s[k]||(x.s[k]={n:0,d:"",p:"",b:{}});z.n+=mnum(r[5])||1;z.b[r[1]]=1;if(String(r[2])>=z.d){z.d=String(r[2]);z.p=r[4];}});
+  NMI=x;return x;
+}
+function nmSku(x){return x.sku||nmIdx().o[x.oid]||"";}
+function nmParts(k){var p=String(k||"").split(/\s*[+,]\s*/).filter(Boolean);return p.length&&p.every(function(q){return S.nm[q];})?p:null;}
+function nmList(x){   // [[name, sku], ...] or null when there is no name yet
+  var k=nmSku(x),p=nmParts(k);if(p)return p.map(function(q){return [S.nm[q],q];});if(k)return null;
+  var l=Object.keys(nmIdx().t[nmKey(x.prod)]||{});if(!l.length||!l.every(nmParts))return null;   // only the Amazon name is known
+  if(l.length===1)return nmParts(l[0]).map(function(q){return [S.nm[q],q];});
+  var b=l.map(function(q){return nmParts(q).map(function(z){return nmBare(S.nm[z]);}).join(" + ");});return b.every(function(z){return z===b[0];})?[[b[0],""]]:null;
+}
+function nmTxt(x){var l=nmList(x);return l?l.map(function(a){return a[0]+(a[1]?" ("+a[1]+")":"");}).join(" + "):String(x.prod||"");}
+function nmHtml(x){var l=nmList(x);return l?l.map(function(a){return esc(a[0])+(a[1]?' <span class="skx">('+esc(a[1])+')</span>':"");}).join(" + "):esc(x.prod||"");}
+var NML=/\s+LISTING\s+(\d+)$/i;
+function nmBare(n){return String(n||"").replace(NML,"");}
+function nmTwins(n,k){var b=nmBare(n).toLowerCase();return Object.keys(S.nm).filter(function(q){return q!==k&&nmBare(S.nm[q]).toLowerCase()===b;}).sort();}
+/* one product sold under more than one SKU: LISTING 1, LISTING 2 ... so they can be told apart. A number once given stays. */
+function nmNumber(k,n){
+  var o={},tw=nmTwins(n,k),mx=0,used={},own=n.match(NML);if(!n){o[k]="";return o;}
+  if(!tw.length){o[k]=n;return o;}
+  tw.forEach(function(q){var m=S.nm[q].match(NML);if(m){used[+m[1]]=1;mx=Math.max(mx,+m[1]);}});
+  tw.forEach(function(q){if(!NML.test(S.nm[q])){mx++;used[mx]=1;o[q]=nmBare(S.nm[q])+" LISTING "+mx;}});
+  o[k]=own&&!used[+own[1]]?n:nmBare(n)+" LISTING "+(mx+1);return o;
+}
+function nmLog(r){return {oid:r[0],sku:r[15]||"",prod:r[4]};}
+function nmClean(v,k){v=String(v||"").replace(/\s+/g," ").trim();var t="("+k+")";while(v.slice(-t.length)===t)v=v.slice(0,-t.length).trim();return v.replace(/^[=+@]+/,"").trim().slice(0,160);}
+function nmStore(){try{localStorage.setItem("vv-nm",JSON.stringify(S.nm));localStorage.setItem("vv-nmq",JSON.stringify(NMQ));}catch(e){}}
+function nmDraw(){render();if(document.documentElement.getAttribute("data-view")==="money")renderMoney();}
+function mergeNm(m){
+  if(!m)return;var o=JSON.stringify(S.nm);S.nm={};Object.keys(m).forEach(function(k){S.nm[k]=m[k];});
+  Object.keys(NMQ).forEach(function(k){if(NMQ[k])S.nm[k]=NMQ[k];else delete S.nm[k];});
+  if(Object.keys(NMQ).length)nmSend();
+  if(o!==JSON.stringify(S.nm)){nmStore();nmDraw();nmRender();}
+}
+function nmSay(t,b){var m=$("nmMsg");if(m){m.textContent=t;m.className="meta"+(b?" bad":"");}}
+function nmSend(){
+  var l=Object.keys(NMQ).map(function(k){return {sku:k,name:NMQ[k]};});if(!l.length)return;
+  procApi("nameset",{items:l}).then(function(j){
+    if(!j||!j.ok){nmSay("Saved on this phone. It will be sent to the sheets a little later.",1);return;}
+    l.forEach(function(x){if(NMQ[x.sku]===x.name)delete NMQ[x.sku];});nmStore();nmSay("Saved. The data sheets get the new name in a minute.");shLast="";shSched();
+  }).catch(function(){nmSay("Saved on this phone. It will be sent when there is internet.",1);});
+}
+var nmQ="",nmOnly="";
+function nmAll(){   // every SKU ever sold, or that has a name
+  var x=nmIdx().s,o={};Object.keys(x).forEach(function(k){o[k]={k:k,p:x[k].p,n:x[k].n,b:x[k].b};});
+  S.orders.forEach(function(q){if(q.sku&&!/[+,]/.test(q.sku)&&!o[q.sku]){var b={};b[q.biz]=1;o[q.sku]={k:q.sku,p:q.prod,n:Number(q.qty)||1,b:b};}});
+  Object.keys(S.nm).forEach(function(k){if(!o[k])o[k]={k:k,p:"",n:0,b:{}};});
+  return Object.keys(o).map(function(k){o[k].nm=S.nm[k]||"";return o[k];});
+}
+function nmNew(){return Object.keys(S.nm).length?nmAll().filter(function(x){return !x.nm;}).length:0;}
+function nmRow(x){
+  var im=skuImg(x.k),b=[x.b.janta?"Janta":"",x.b.vb?"VB":""].filter(Boolean).join(" and ");
+  return '<div class="nmr">'+(im?'<img class="oimg" loading="lazy" alt="" src="'+esc(im)+'">':"")+'<div><textarea rows="2" data-nk="'+esc(x.k)+'" aria-label="Name for '+esc(x.k)+'" placeholder="Type the name">'+esc(x.nm)+'</textarea><div class="meta"><b>('+esc(x.k)+')</b>'+(b?" "+b:"")+(x.n?", sold "+x.n:"")+'</div>'+(x.p?'<div class="meta nmp">'+esc(x.p)+'</div>':"")+'</div></div>';
+}
+function nmRender(){
+  var v=$("v-names");if(v.hidden)return;if(document.activeElement&&document.activeElement.dataset&&document.activeElement.dataset.nk)return;
+  var q=nmQ.trim().toLowerCase(),l=nmAll().filter(function(x){return !q||(x.nm+" "+x.k+" "+x.p).toLowerCase().indexOf(q)>-1;}),nw=l.filter(function(x){return !x.nm;}).sort(function(a,b){return (b.k===nmOnly?1:0)-(a.k===nmOnly?1:0)||b.n-a.n;}),ok=l.filter(function(x){return x.nm;}).sort(function(a,b){return a.nm.toLowerCase()<b.nm.toLowerCase()?-1:a.nm.toLowerCase()>b.nm.toLowerCase()?1:b.n-a.n;}),y=window.scrollY,m=$("nmMsg")?$("nmMsg").textContent:"";
+  $("nmL").innerHTML=(nw.length?'<section class="panel"><h2 style="margin-top:0">Without a name ('+nw.length+')</h2>'+nw.map(nmRow).join("")+'</section>':"")+(ok.length?'<section class="panel"><h2 style="margin-top:0">Your names ('+ok.length+')</h2>'+ok.map(nmRow).join("")+'</section>':"")+(l.length?"":'<p class="empty">Nothing found.</p>');
+  window.scrollTo(0,y);
+}
+function nmOpen(k){nmOnly=k||"";nmQ="";$("nmQ").value="";document.querySelector('.vtab[data-v="names"]').click();if(k){var t=$("nmL").querySelector('[data-nk="'+k.replace(/["\\]/g,"")+'"]');if(t){t.scrollIntoView({block:"center"});t.focus();}}}
+$("nmQ").addEventListener("input",function(e){nmQ=e.target.value;nmRender();});
+$("nmL").addEventListener("change",function(e){
+  var k=e.target.dataset.nk;if(!k)return;var n=nmClean(e.target.value,k);e.target.value=n;if(n===(S.nm[k]||""))return;
+  var o=nmNumber(k,n);Object.keys(o).forEach(function(q){if(o[q])S.nm[q]=o[q];else delete S.nm[q];NMQ[q]=o[q];});nmStore();nmSay("Saving...");nmSend();nmDraw();
+});
+$("nmL").addEventListener("focusout",function(e){if(e.target.dataset.nk)setTimeout(nmRender,150);});
+document.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest("[data-nmo]");if(b)nmOpen(b.dataset.nmo);});
 /* the product name in at most 4 lines: the letters get a little smaller until it fits. A very long one opens with a tap. */
-function oName(id,t){return '<div class="onm" data-nm="'+esc(id)+'">'+esc(t)+'</div><button type="button" class="onb" data-nb="'+esc(id)+'" hidden>Show full name</button>';}
+function oName(id,h){return '<div class="onm" data-nm="'+esc(id)+'">'+h+'</div><button type="button" class="onb" data-nb="'+esc(id)+'" hidden>Show full name</button>';}
 S.nmo={};
 function nmFit(root){
   if(!root)return;var rem=parseFloat(getComputedStyle(document.documentElement).fontSize)||16;
@@ -647,7 +728,7 @@ function procAsk(list){
   $("procBox").innerHTML='<div class="fbar" data-ask="1"><p class="meta"><b style="color:var(--ink)">'+(ad?"Add ":"Send ")+n+' order'+(n>1?"s":"")+(ad?" to processing?":" for booking?")+'</b> '+nextCheck()+'</p><button type="button" class="btn sm" data-p="back">Back</button><button type="button" class="btn sm" data-p="no">Book myself</button><button type="button" class="btn nx big" data-p="send">'+(ad?"Yes, add":"Yes, send")+'</button><p class="meta" style="display:flex;align-items:center;gap:8px"><span style="flex:1">Already booked by hand?</span><button type="button" class="btn" style="flex:none" data-p="mbk">Mark as booked</button></p><p class="meta" id="procMsg"></p></div>';
 }
 function procManual(list){
-  $("procBox").innerHTML='<section class="panel"><p style="margin-top:0"><b>Do these manually.</b> Book each pickup in Seller Central, then print the label and invoice.</p>'+list.map(function(o,i){return '<div class="task"><div class="body"><div class="t"><span class="num">'+(i+1)+'.</span> '+esc(o.prod)+'</div><div class="meta">'+esc(o.oid)+', ship by '+nice(o.by)+'</div>'+(/^\d{3}-\d{7}-\d{7}$/.test(o.oid||"")?'<div class="acts"><a class="btn nx" target="_blank" rel="noopener" href="https://sellercentral.amazon.in/easyship/schedule?orderID='+encodeURIComponent(o.oid)+'">Schedule pickup on Amazon</a></div>':"")+'</div></div>';}).join("")+'<div class="acts"><button type="button" class="btn" data-p="close">Close</button></div></section>';
+  $("procBox").innerHTML='<section class="panel"><p style="margin-top:0"><b>Do these manually.</b> Book each pickup in Seller Central, then print the label and invoice.</p>'+list.map(function(o,i){return '<div class="task"><div class="body"><div class="t"><span class="num">'+(i+1)+'.</span> '+nmHtml(o)+'</div><div class="meta">'+esc(o.oid)+', ship by '+nice(o.by)+'</div>'+(/^\d{3}-\d{7}-\d{7}$/.test(o.oid||"")?'<div class="acts"><a class="btn nx" target="_blank" rel="noopener" href="https://sellercentral.amazon.in/easyship/schedule?orderID='+encodeURIComponent(o.oid)+'">Schedule pickup on Amazon</a></div>':"")+'</div></div>';}).join("")+'<div class="acts"><button type="button" class="btn" data-p="close">Close</button></div></section>';
 }
 function olSetSt(oid,t){var l=olRows(),c=false;l.forEach(function(r){if(r[0]===oid){r[7]=t;c=true;}});if(c){try{localStorage.setItem("vv-olog",JSON.stringify(l));}catch(e){}}}
 function markBooked(l){
@@ -660,7 +741,8 @@ function markBooked(l){
 function pickN(){return pendingOrders().filter(function(o){return S.pick&&S.pick[o.id];}).length;}
 function pickBar(){
   var n=pickN(),ad=procMine().some(procOpen),all=pendingOrders().filter(function(o){return !S.sus[o.oid];}).length;
-  $("procBox").innerHTML='<div class="fbar" data-bar="1"><button type="button" class="btn sm" data-p="'+(n&&n>=all?"pickcancel":"picksall")+'">'+(n&&n>=all?"Clear":"Select all")+'</button><button type="button" class="btn nx big" data-p="picksend"'+(n?"":" disabled")+'>'+(ad?(n?"Add "+n+" to processing":"Tick orders to add"):n?"Send "+n+" selected":"Tick orders to send")+'</button></div>';
+  if(!n){$("procBox").innerHTML="";return;}   // the bar comes only after an order is ticked
+  $("procBox").innerHTML='<div class="fbar" data-bar="1"><button type="button" class="btn sm" data-p="'+(n>=all?"pickcancel":"picksall")+'">'+(n>=all?"Clear":"Select all")+'</button><button type="button" class="btn nx big" data-p="picksend">'+(ad?"Add "+n+" to processing":"Send "+n+" selected")+'</button></div>';
 }
 /* keeps the ticks and the send bar in step with the list */
 function newBar(){
@@ -777,7 +859,7 @@ function procShow(){
       else{k="r";if(x.st==="skipped")cnt.skip++;else cnt.fail++;t=(x.st==="skipped"?"Skipped: ":"Failed: ")+(x.note||"");}}
     else if(o.f===1){cxn++;k="";t="Cancelled";}
     else if(o.f===2){cnt.booked++;k="g";t="Finished";}
-    rows.push({o:o,prod:so.prod||o.prod||"",t:t,k:k,w:k==="w",sh:sh});
+    rows.push({o:o,prod:nmTxt({oid:o.oid,sku:so.sku,prod:so.prod||o.prod||""}),t:t,k:k,w:k==="w",sh:sh});
   });
   var tot=l.length-cxn,fin=tot-open.length,pct=tot?Math.round(fin*100/tot):0,age=later.length?Math.round((Date.now()-Math.min.apply(null,later.map(function(o){return o.at;})))/60000):0;
   var other=S.biz==="vb"?/janta/i:/\bvb\b|v\s?b\s+enter/i,stg=taken&&r.stage&&!other.test(r.stage)?r.stage:"Booking orders";
@@ -842,7 +924,7 @@ function printQueue(){return printable().filter(function(o){return !(o.prtR&&o.p
 S.orders.forEach(function(o){if(o.prt&&o.prtR===undefined){o.prtR=true;o.prtS=true;}});
 function printable(){return S.orders.filter(function(o){return bz(o)&&o.st===1&&!S.cxl[o.oid]&&hasDoc(o)&&(o.by||"9")>="2026-12-14";}).sort(function(a,b){return a.by<b.by?-1:1;});}
 function pCard(o,n,sel,again){
-  var h='<div class="task oc pcard'+(sel?" on":"")+'" data-rid="'+esc(o.id)+'"><div class="body">'+(again?'':'<input class="chk" type="checkbox" data-ps="'+esc(o.id)+'"'+(sel?" checked":"")+' aria-label="Select this order">')+(skuImg(o.sku)?'<img class="oimg" loading="lazy" alt="" src="'+esc(skuImg(o.sku))+'">':"")+'<div class="t"><span class="num">'+n+'.</span> '+esc(o.prod)+'</div>';
+  var h='<div class="task oc pcard'+(sel?" on":"")+'" data-rid="'+esc(o.id)+'"><div class="body">'+(again?'':'<input class="chk" type="checkbox" data-ps="'+esc(o.id)+'"'+(sel?" checked":"")+' aria-label="Select this order">')+(skuImg(o.sku)?'<img class="oimg" loading="lazy" alt="" src="'+esc(skuImg(o.sku))+'">':"")+'<div class="t"><span class="num">'+n+'.</span> '+nmHtml(o)+'</div>';
   h+='<div class="meta">'+esc(o.mkt)+" order "+esc(o.oid)+", ship by "+nice(o.by)+'</div>';
   h+=(Number(o.qty)>1?chip("QTY "+o.qty+" - pack "+o.qty+" pieces","qty multi"):chip("Qty 1","qty"))+(o.slot?chip("Pickup "+o.slot):"")+chip(o.prtR?"Record printed \u2713":"Record not printed")+chip(o.prtS?"Sticker printed \u2713":"Sticker not printed");
   h+='<div class="grid"><div><label>Invoice number</label><div class="t" style="font-size:1rem">'+(o.inv?esc(o.inv):"not captured")+'</div></div><div><label>Tracking number (AWB)</label><div class="t" style="font-size:1rem">'+(o.awb?esc(o.awb):"not captured")+'</div></div></div>';
@@ -861,10 +943,9 @@ function prtPanel(msg,links){
   var h='';
   if(msg)h+='<p class="meta" id="prtMsg">'+msg+'</p>';
   if(links)h+='<div class="acts" style="width:100%">'+links+'</div>';
-  if(L.length){
+  if(L.length&&n){   // the bar comes only after an order is ticked
     h+='<div class="acts" style="width:100%;align-items:center"><b>'+n+' selected</b><button type="button" class="btn" data-pr="all">Select all</button><button type="button" class="btn" data-pr="none">Clear</button></div>';
-    var dis=n?"":" disabled";
-    h+='<button type="button" class="btn nx" data-pr="rec"'+dis+'>Print record</button><button type="button" class="btn nx" data-pr="stk"'+dis+'>Print stickers</button>';
+    h+='<button type="button" class="btn nx" data-pr="rec">Print record</button><button type="button" class="btn nx" data-pr="stk">Print stickers</button>';
   }
   $("prtBox").innerHTML=h?'<div class="fbar">'+h+'</div>':"";
 }
@@ -935,14 +1016,14 @@ $("prtBox").addEventListener("click",function(e){
 var cQ="",CXA=(function(){try{return JSON.parse(localStorage.getItem("vv-cxa"))||{};}catch(e){return {};}})();
 var MON=["January","February","March","April","May","June","July","August","September","October","November","December"];
 function hCard(r,n){
-  return '<div class="task oc">'+oHead("",n,r[0],Number(r[5])||1)+'<div class="obx">'+oName(r[0],r[4]||"Product not known")+'<div class="opr"><div class="otx"><div class="om">'+(rs(r[6])?"<b>"+rs(r[6])+"</b> + GST":"")+(r[7]?chip(r[7],"st"):"")+'</div></div></div><dl class="odl">'+(r[2]?oRow("Ordered",esc(nice(String(r[2]).slice(0,10)))):"")+(r[3]?oRow("Ship by",esc(nice(String(r[3]).slice(0,10)))):"")+oRow("Invoice",r[8]?"<b>"+esc(r[8])+"</b>":"Not captured")+oRow("Tracking",r[9]?"<b>"+esc(r[9])+"</b>":"Not captured")+'</dl></div></div>';}
+  return '<div class="task oc">'+oHead("",n,r[0],Number(r[5])||1)+'<div class="obx">'+oName(r[0],nmHtml(nmLog(r))||"Product not known")+'<div class="opr"><div class="otx"><div class="om">'+(rs(r[6])?"<b>"+rs(r[6])+"</b> + GST":"")+(r[7]?chip(r[7],"st"):"")+'</div></div></div><dl class="odl">'+(r[2]?oRow("Ordered",esc(nice(String(r[2]).slice(0,10)))):"")+(r[3]?oRow("Ship by",esc(nice(String(r[3]).slice(0,10)))):"")+oRow("Invoice",r[8]?"<b>"+esc(r[8])+"</b>":"Not captured")+oRow("Tracking",r[9]?"<b>"+esc(r[9])+"</b>":"Not captured")+'</dl></div></div>';}
 function cmHtml(cmp,td,none,opn,emp){
   var seen={};S.orders.forEach(function(o){seen[o.oid]=1;});
-  var items=cmp.map(function(o){return {by:o.by||"Earlier",o:o,q:(o.oid+" "+o.prod+" "+(o.inv||"")+" "+(o.awb||"")).toLowerCase()};});
+  var items=cmp.map(function(o){return {by:o.by||"Earlier",o:o,q:(o.oid+" "+nmTxt(o)+" "+o.prod+" "+(o.inv||"")+" "+(o.awb||"")).toLowerCase()};});
   olRows().forEach(function(r){
     if(seen[r[0]])return;if(S.biz!=="all"&&r[1]!==S.biz)return;
     var d=String(r[3]||r[2]||"");d=/^\d{4}-\d\d-\d\d/.test(d)?d.slice(0,10):"Earlier";
-    items.push({by:d,r:r,q:(r[0]+" "+r[4]+" "+(r[8]||"")+" "+(r[9]||"")).toLowerCase()});
+    items.push({by:d,r:r,q:(r[0]+" "+nmTxt(nmLog(r))+" "+r[4]+" "+(r[8]||"")+" "+(r[9]||"")).toLowerCase()});
   });
   var fn=function(x,i){return x.o?oCard(x.o,i):hCard(x.r,i);},by=function(x){return x.by;};
   var q=cQ.trim().toLowerCase();
@@ -981,7 +1062,7 @@ function renderOrders(){
   $("kList").innerHTML='<p class="meta" style="margin:0 0 8px">Waiting to hand over</p>'+(pk.length?dateGroups(pk,by,oCard,"ok",true,none,opn):emp("Nothing picked up and waiting to be handed over."));
   $("cList").innerHTML=cmHtml(cmp,td,none,opn,emp);
   var al=S.orders.filter(function(o){return o.st>=1&&o.st<3&&S.cxl[o.oid]&&!CXA[o.oid];});
-  $("cxAlert").innerHTML=al.map(function(o){return '<div class="panel" style="border-left:6px solid var(--bad,#c0392b);margin-bottom:10px"><b class="bad">\u26d4 Cancelled after booking</b><div class="meta">'+esc(o.prod||"Order")+' &nbsp; '+esc(o.oid)+'</div><p style="margin:6px 0">Do not hand this parcel to the courier. Cancel the pickup on Amazon if it is still booked.</p><div class="acts"><button type="button" class="btn" data-cxa="'+esc(o.oid)+'">Got it</button></div></div>';}).join("");
+  $("cxAlert").innerHTML=al.map(function(o){return '<div class="panel" style="border-left:6px solid var(--bad,#c0392b);margin-bottom:10px"><b class="bad">\u26d4 Cancelled after booking</b><div class="meta">'+(nmHtml(o)||"Order")+' &nbsp; '+esc(o.oid)+'</div><p style="margin:6px 0">Do not hand this parcel to the courier. Cancel the pickup on Amazon if it is still booked.</p><div class="acts"><button type="button" class="btn" data-cxa="'+esc(o.oid)+'">Got it</button></div></div>';}).join("");
   var set=function(k,t){var b=document.querySelector('#oSub [data-s="'+k+'"] .n');if(b)b.textContent=t;};
   set("new",pend.length);set("sch",sched.length);set("pk",pk.length);set("cm",cmp.length);
   newBar();procShow();riskBox();nmFit($("oWrap"));
@@ -1000,12 +1081,13 @@ setInterval(function(){var a=document.activeElement;if(document.hidden||(a&&a.cl
 
 $("views").addEventListener("click",function(e){
   var b=e.target.closest(".vtab");if(!b)return;
-  document.querySelectorAll(".vtab").forEach(function(x){x.setAttribute("aria-pressed",x===b||(b.dataset.v==="money"&&x.dataset.v==="tasks")?"true":"false");});
-  ["tasks","orders","returns","stock","ask","money","hisaab"].forEach(function(v){$("v-"+v).hidden=(v!==b.dataset.v);});
+  document.querySelectorAll(".vtab").forEach(function(x){x.setAttribute("aria-pressed",x===b||((b.dataset.v==="money"||b.dataset.v==="names")&&x.dataset.v==="tasks")?"true":"false");});
+  ["tasks","orders","returns","stock","ask","money","hisaab","names"].forEach(function(v){$("v-"+v).hidden=(v!==b.dataset.v);});
   tabsVis(b.dataset.v);vtSet(b.dataset.v);window.scrollTo(0,0);
   try{localStorage.setItem("vv-view",b.dataset.v);}catch(x){}
   grpClose();if(b.dataset.v==="orders")renderOrders();if(b.dataset.v==="returns")renderReturns();
   if(b.dataset.v==="money")renderMoney();
+  if(b.dataset.v==="names"){nmSay("");nmRender();}
   if(b.dataset.v==="hisaab")hisOpen();
   if(b.dataset.v==="stock"&&(!stkAt||Date.now()-stkAt>60000))stkFetch(!!STK);
 });
@@ -1120,7 +1202,7 @@ function rCard(r,n){
   var bad=isBad(r);
   var need=bad&&!r.filed&&r.claimBy;
   var late=(need&&d<=3)||(r.recv&&!r.invCx&&gstSoon());
-  var h='<div class="task'+(late?" late":"")+(r.st===3?" done":"")+'" data-rid="'+r.id+'">'+(retImg(r)?'<img class="oimg" loading="lazy" alt="Product photo" src="'+esc(retImg(r))+'">':"")+'<div class="body"><div class="t">'+(n?'<span class="num">'+n+'.</span> ':"")+esc(r.prod||"Product not read, please add")+'</div>';
+  var h='<div class="task'+(late?" late":"")+(r.st===3?" done":"")+'" data-rid="'+r.id+'">'+(retImg(r)?'<img class="oimg" loading="lazy" alt="Product photo" src="'+esc(retImg(r))+'">':"")+'<div class="body"><div class="t">'+(n?'<span class="num">'+n+'.</span> ':"")+(nmHtml(r)||"Product not read, please add")+'</div>';
   h+='<div class="meta">'+esc(r.mkt)+" ID "+esc(r.oid)+(r.track?", tracking ending "+esc(r.track.slice(-4)):"")+'</div><div class="meta"><b>Qty: '+esc(r.qty||1)+'</b>'+(r.inv?" &nbsp; Invoice: <b>"+esc(r.inv)+"</b>":" &nbsp; Invoice: not captured")+(r.reason?" &nbsp; Reason: "+esc((ROPT.filter(function(o){return o[0]===r.reason;})[0]||["",r.reason])[1]):"")+'</div>';
   h+=chip(r.recv?"Received":"Not received yet")+(r.res?chip((COPT.filter(function(o){return o[0]===r.res;})[0]||["",r.res])[1],bad?"bad":""):"");
   if(r.recv&&!r.invCx)h+=chip("Invoice not cancelled","bad");
@@ -1145,14 +1227,20 @@ function rCard(r,n){
   h+='</div></div></div>';
   return h;
 }
-var CLAIM_DAYS=7;
-/* the claim clock starts when the parcel is received */
+/* Amazon: a wrong, damaged or incomplete return can be claimed for 15 days from the day it came back or the day of the refund, whichever is later. A parcel should still be opened soon. */
+var CLAIM_DAYS=15,OPEN_DAYS=3;
+S.rdt=(function(){try{return JSON.parse(localStorage.getItem("vv-rdt"))||{};}catch(e){return {};}})();
+function mergeRdt(m){if(!m||JSON.stringify(m)===JSON.stringify(S.rdt))return;S.rdt=m;try{localStorage.setItem("vv-rdt",JSON.stringify(m));}catch(e){}render();}
+function claimStart(r){return r.cs||r.rcAt||"";}
 function claimFill(){
   var first=!localStorage.getItem("vv-rcm"),c=false;
   S.returns.forEach(function(r){
     if(r.recv&&!r.rcAt){r.rcAt=first?(r.d||today()):today();c=true;}
     if(!r.recv&&r.rcAt){delete r.rcAt;c=true;}
-    if(r.st<3&&isBad(r)&&!r.filed&&!r.claimBy&&r.rcAt){r.claimBy=addD(r.rcAt,CLAIM_DAYS);c=true;}
+    var x=S.rdt[r.oid],z=x&&r.rcAt?(x[0]||r.rcAt):"";if(z&&x[1]>z)z=x[1];
+    if(z&&r.cs!==z){r.cs=z;c=true;}   // days from the Amazon emails
+    if(r.claimBy&&r.cbA===undefined){r.cbA=r.rcAt&&r.claimBy===addD(r.rcAt,7)?1:0;c=true;}   // 1 = worked out by the app, 0 = typed by hand
+    if(r.st<3&&isBad(r)&&!r.filed&&r.rcAt&&(!r.claimBy||r.cbA)){var n=addD(claimStart(r),CLAIM_DAYS);if(n!==r.claimBy){r.claimBy=n;r.cbA=1;c=true;}}
   });
   if(first){try{localStorage.setItem("vv-rcm","1");}catch(e){}}
   if(c)sv("vv-returns",S.returns);
@@ -1233,7 +1321,7 @@ function rsPdf(l,firm,day){
           var hx=M;C.forEach(function(c){pg.drawText(c[0],{x:hx+4,y:y-12.5,size:8.5,font:f[1],color:k});hx+=c[1];});lines(y,18);y-=18;
         }
         var q=info[r.oid]||[],rs=(ROPT.filter(function(o){return o[0]===r.reason;})[0]||["",r.reason||""])[1],res=r.res&&r.res!=="past"?(COPT.filter(function(o){return o[0]===r.res;})[0]||["",r.res])[1]:"";
-        var v=[[String(i+1)],null,wrap(r.prod||q[4],164,8.5,3),[String(r.qty||1)],wrap(rs,68,8.5,3),wrap(q[10],84,9,3),wrap(r.inv||q[8],48,10,2),wrap(res,76,10,2),[],[r.filed?(r.nocl?"No":"Yes"):""]],x=M;
+        var v=[[String(i+1)],null,wrap(nmTxt({oid:r.oid,prod:r.prod||q[4]}),164,8.5,3),[String(r.qty||1)],wrap(rs,68,8.5,3),wrap(q[10],84,9,3),wrap(r.inv||q[8],48,10,2),wrap(res,76,10,2),[],[r.filed?(r.nocl?"No":"Yes"):""]],x=M;
         C.forEach(function(c,j){
           if(j===1){pg.drawText(ok(r.oid),{x:x+4,y:y-16,size:9.5,font:f[1],color:k});pg.drawText(ok(r.track),{x:x+4,y:y-30,size:9.5,font:f[0],color:k});}
           else (v[j]||[]).forEach(function(t,n){if(t)pg.drawText(t,{x:x+4,y:y-13-n*11.5,size:j===6||j===7?10:j===2||j===4?8.5:9,font:j===6||j===7?f[1]:f[0],color:k});});
@@ -1343,6 +1431,7 @@ $("rList").addEventListener("change",function(e){
   var r=S.returns.filter(function(x){return x.id===c.dataset.rid;})[0];if(!r)return;
   if(e.target.type==="checkbox"){var nm={recv:"Parcel received",chk:"Opened and checked",ev:"Photos and video saved",invCx:"Invoice cancelled"}[f]||f;if(!window.confirm((e.target.checked?"Mark: ":"Undo: ")+nm+"?")){e.target.checked=!e.target.checked;return;}}
   r[f]=e.target.type==="checkbox"?e.target.checked:e.target.value;
+  if(f==="claimBy")r.cbA=r.claimBy?0:1;
   if(f==="recv")pkTap(r,r.recv);
   autoClose(r);
   sv("vv-returns",S.returns);
@@ -1409,8 +1498,8 @@ var askHist=[];
 function askData(){
   var f=function(b){return BIZ[b]||b;};
   return {today:today(),
-    returns:S.returns.map(function(r){return {firm:f(r.biz),market:r.mkt,orderId:r.oid,trackingLast4:r.track?String(r.track).slice(-4):"",product:r.prod,qty:r.qty||1,reason:r.reason,received:!!r.recv,condition:r.res||"not opened",photosSaved:!!r.ev,claimBy:r.claimBy||"",claimFiled:!!r.filed,invoiceNo:r.inv||"",invoiceCancelled:!!r.invCx,closed:r.st===3};}),
-    orders:S.orders.map(function(o){var c=cutOf(o);return {firm:f(o.biz),market:o.mkt,orderId:o.oid,product:o.prod,sku:o.sku||"",qty:o.qty||1,price:o.price||"",codAmount:o.cod||"",shippingService:o.ship||"",shipBy:o.by,scheduleByTimeIST:c[0]+":"+(c[1]<10?"0":"")+c[1],status:OST[o.st],invoiceNo:o.inv||"",awb:o.awb||""};}),
+    returns:S.returns.map(function(r){return {firm:f(r.biz),market:r.mkt,orderId:r.oid,trackingLast4:r.track?String(r.track).slice(-4):"",product:nmTxt(r),amazonName:r.prod,qty:r.qty||1,reason:r.reason,received:!!r.recv,condition:r.res||"not opened",photosSaved:!!r.ev,claimBy:r.claimBy||"",claimFiled:!!r.filed,invoiceNo:r.inv||"",invoiceCancelled:!!r.invCx,closed:r.st===3};}),
+    orders:S.orders.map(function(o){var c=cutOf(o);return {firm:f(o.biz),market:o.mkt,orderId:o.oid,product:nmTxt(o),amazonName:o.prod,sku:o.sku||"",qty:o.qty||1,price:o.price||"",codAmount:o.cod||"",shippingService:o.ship||"",shipBy:o.by,scheduleByTimeIST:c[0]+":"+(c[1]<10?"0":"")+c[1],status:OST[o.st],invoiceNo:o.inv||"",awb:o.awb||""};}),
     tasks:S.tasks.map(function(t){return {firm:f(t.biz),title:t.title,type:t.type,due:t.due,done:!!t.done,party:t.party||"",amount:t.amount||"",note:t.note||""};}),
     pickups:{janta:{expected:S.pks.janta.exp,received:Object.keys(S.pks.janta.seen||{}).filter(function(k){return S.pks.janta.seen[k];}).length},vb:{expected:S.pks.vb.exp,received:Object.keys(S.pks.vb.seen||{}).filter(function(k){return S.pks.vb.seen[k];}).length}}};
 }
@@ -1474,7 +1563,7 @@ function fetchReturns(quiet){
     var srcO={};(j.orders||[]).forEach(function(it){srcO[it.oid]=1;});
     S.orders=S.orders.filter(function(o){return (!oldO[o.oid]&&(o.by||"9")>=OCUT)&&(hasDoc(o)||(!(j.orders||[]).length||srcO[o.oid]));});
     if(addedO||S.orders.length!==n0)sv("vv-orders",S.orders);
-    mergeRes(j.res);mergeCxl(j.cxl);mergeRisk(j.risk);
+    mergeRes(j.res);mergeCxl(j.cxl);mergeRisk(j.risk);mergeNm(j.nm);mergeRdt(j.rdt);
     if(j.req)procTake(j);
     (j.otps||[]).forEach(function(o){
       if(o.date!==td)return;
@@ -1539,11 +1628,11 @@ function olFetch(){
 function olRender(){
   var box=$("olBox");if(!olOpen){box.style.display="none";return;}
   var all=olRows().filter(function(r){return S.biz==="all"||r[1]===S.biz;}),q=olQ.toLowerCase();
-  var l=q?all.filter(function(r){return (r[0]+" "+r[4]+" "+r[8]+" "+r[9]).toLowerCase().indexOf(q)>-1;}):all;
+  var l=q?all.filter(function(r){return (r[0]+" "+nmTxt(nmLog(r))+" "+r[4]+" "+r[8]+" "+r[9]).toLowerCase().indexOf(q)>-1;}):all;
   l.sort(function(a,b){return String(b[2]).localeCompare(String(a[2]));});
   var h='<div class="panel"><input id="olQ" type="search" placeholder="Search order ID, invoice, tracking or product" value="'+esc(olQ)+'" style="width:100%;margin-bottom:8px">';
   h+='<p class="meta">'+l.length+' of '+all.length+' orders'+(l.length>100?" (showing the newest 100)":"")+'. Full list is in the Drive sheets.</p>';
-  h+=l.slice(0,100).map(function(r){return '<div class="prow"><div><b>'+esc(r[4]||"Product not known")+'</b><div class="meta">Order '+esc(r[0])+(r[5]>1?", qty "+esc(r[5]):"")+(r[6]?", Rs "+esc(r[6]):"")+'</div><div class="meta">Invoice: <b>'+esc(r[8]||"not captured")+'</b> &nbsp; Tracking: '+esc(r[9]||"not captured")+'</div><div class="meta">Ordered '+esc(r[2]||"?")+(r[3]?", ship by "+esc(r[3]):"")+(r[7]?", "+esc(r[7]):"")+'</div></div></div>';}).join("");
+  h+=l.slice(0,100).map(function(r){return '<div class="prow"><div><b>'+(nmHtml(nmLog(r))||"Product not known")+'</b><div class="meta">Order '+esc(r[0])+(r[5]>1?", qty "+esc(r[5]):"")+(r[6]?", Rs "+esc(r[6]):"")+'</div><div class="meta">Invoice: <b>'+esc(r[8]||"not captured")+'</b> &nbsp; Tracking: '+esc(r[9]||"not captured")+'</div><div class="meta">Ordered '+esc(r[2]||"?")+(r[3]?", ship by "+esc(r[3]):"")+(r[7]?", "+esc(r[7]):"")+'</div></div></div>';}).join("");
   box.innerHTML=h+'</div>';box.style.display="";
 }
 $("rList").addEventListener("click",function(e){var im=e.target.closest&&e.target.closest("img.oimg");if(!im)return;var v=document.createElement("div");v.id="phView";v.innerHTML='<img src="'+im.src+'" alt="">';v.onclick=function(){v.remove();};document.body.appendChild(v);});
@@ -1599,10 +1688,10 @@ function renderMoney(){
     row("Profit",function(a){return a.done?rs0(a.profit)+"<small>on "+a.done+" order"+(a.done>1?"s":"")+(a.af<a.done?", "+(a.done-a.af)+" before Amazon fees":"")+"</small>":"-";},0,"tot")+'</tbody></table>';
   h+='<p class="meta" style="margin:10px 0 0">All amounts are before GST. \u201cSettled\u201d means Amazon has closed the payment for that order. \u201cLeft after fees\u201d takes off refunds, Easy Ship and Amazon fees. Profit also takes off the item cost, and counts only orders that did not come back and have a cost below.</p></section>';
   var g={},c=costs();
-  mRows().forEach(function(x){if(x.cx||String(x.od||"").slice(0,7)!==mSel)return;var k=x.key;if(!g[k])g[k]={k:k,p:x.prod,b:x.biz,n:0,price:x.price/x.qty};g[k].n+=x.qty;});
+  mRows().forEach(function(x){if(x.cx||String(x.od||"").slice(0,7)!==mSel)return;var k=x.key;if(!g[k])g[k]={k:k,p:x.prod,b:x.biz,n:0,rt:0,pf:0,price:x.price/x.qty};g[k].n+=x.qty;if(x.rt)g[k].rt+=x.qty;if(x.done)g[k].pf+=x.profit;});
   var l=Object.keys(g).map(function(k){g[k].c=c[k]||c[pk2(g[k].p)]||0;return g[k];}).sort(function(a,b){return (a.c?1:0)-(b.c?1:0)||b.n-a.n;}),ms=l.filter(function(x){return !x.c;}).length,sh=mAll?l:l.slice(0,15);
   h+='<section class="panel"><h2 style="margin:0">Item cost per piece</h2><p class="meta">'+(l.length?(ms?ms+" of "+l.length+" items still need a cost.":"All "+l.length+" items have a cost.")+" Type your purchase rate before GST. It saves by itself.":"No orders in this month.")+'</p><p class="meta" id="ciMsg" aria-live="polite"></p>';
-  h+=sh.map(function(x){return '<div class="ci"><div><div class="t">'+esc(x.p||x.k)+'</div><div class="meta">'+(x.b==="vb"?"VB":"Janta")+", sold "+x.n+(x.price?", price "+rs0(x.price):"")+'</div></div><input type="text" inputmode="decimal" placeholder="Cost" aria-label="Cost per piece" data-ck="'+esc(x.k)+'" data-cb="'+x.b+'" value="'+(x.c||"")+'"></div>';}).join("");
+  h+=sh.map(function(x){return '<div class="ci"><div><div class="t">'+(nmHtml({oid:"",sku:/^P:/.test(x.k)?"":x.k,prod:x.p||x.k}))+'</div><div class="meta">'+(x.b==="vb"?"VB":"Janta")+", sold "+x.n+(x.rt?", came back "+x.rt:"")+(x.pf?", profit "+rs0(x.pf):"")+(x.price?", price "+rs0(x.price):"")+'</div></div><input type="text" inputmode="decimal" placeholder="Cost" aria-label="Cost per piece" data-ck="'+esc(x.k)+'" data-cb="'+x.b+'" value="'+(x.c||"")+'"></div>';}).join("");
   if(l.length>sh.length)h+='<div class="acts"><button type="button" class="btn" data-mall="1">Show all '+l.length+' items</button></div>';
   $("v-money").innerHTML=h+'</section>';
 }
