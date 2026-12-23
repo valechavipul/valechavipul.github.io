@@ -89,7 +89,7 @@ details summary{cursor:pointer;font-weight:800;margin:22px 0 8px}
 .vtab{flex:1;border:0;background:transparent;color:var(--mute);padding:9px 6px;border-radius:6px;font:inherit;font-weight:800;cursor:pointer}
 .vtab[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
 .hand{display:flex;align-items:center;gap:8px;font-weight:600;padding:6px 4px}.hand input{width:22px;height:22px}.cxln{background:#222;color:#fff;font-weight:700;font-size:.9rem;padding:5px 10px;border-radius:6px 6px 0 0}
-.susln{background:var(--danger);color:#fff;font-weight:700;font-size:.9rem;padding:5px 10px;border-radius:6px 6px 0 0}.susbox{border:1px solid var(--danger);border-left:8px solid var(--danger);border-radius:8px;margin:0 0 14px;overflow:hidden;background:var(--surface)}.sushd{background:var(--danger);color:#fff;font-weight:700;padding:8px 12px}.susbox .task{border:0;border-top:1px solid var(--line);border-radius:0;margin:0}.tag.bad{color:var(--danger);border-color:var(--danger)}
+.susx{display:block;margin:6px 0 2px;background:none;border:1px solid #fff;color:#fff;border-radius:6px;padding:3px 9px;font:inherit;font-size:.8rem;min-height:32px;cursor:pointer}.rkln{background:#f2c14a;color:#2a2000;font-weight:600;font-size:.86rem;padding:5px 10px;border-radius:6px 6px 0 0}.rkt{width:100%;border-collapse:collapse;margin:4px 0 12px;font-size:.92rem}.rkt td{padding:5px 0;border-top:1px solid var(--line);vertical-align:top}.rkt td+td{text-align:right;white-space:nowrap;padding-left:10px;font-weight:600}.susln{background:var(--danger);color:#fff;font-weight:700;font-size:.9rem;padding:5px 10px;border-radius:6px 6px 0 0}.susbox{border:1px solid var(--danger);border-left:8px solid var(--danger);border-radius:8px;margin:0 0 14px;overflow:hidden;background:var(--surface)}.sushd{background:var(--danger);color:#fff;font-weight:700;padding:8px 12px}.susbox .task{border:0;border-top:1px solid var(--line);border-radius:0;margin:0}.tag.bad{color:var(--danger);border-color:var(--danger)}
 .tag.st{color:var(--ink);background:var(--bg)}
 .tag.qty{color:var(--ink);background:#fff}
 .tag.qty.multi{background:var(--danger);border-color:var(--danger);color:#fff;font-size:.95rem}
@@ -261,7 +261,7 @@ main{padding:12px 14px calc(var(--nav) + 28px)}
     <div id="op-new">
       <div id="procPan"></div>
       <div id="procBox"></div>
-      <div id="pList"></div>
+      <div id="pList"></div><div id="rkBox"></div>
     </div>
     <div id="op-sch" hidden>
       <div id="wAlert"></div>
@@ -536,7 +536,8 @@ var RST=["Return initiated","Received","Inspected","Closed"];
 function ld(k){try{return JSON.parse(localStorage.getItem(k))||[];}catch(e){return [];}}
 function sv(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}if(k==="vv-returns"||k==="vv-orders")shSched();}
 function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,5);}
-S.pick=null;S.orders=ld("vv-orders");S.img=(function(){try{return JSON.parse(localStorage.getItem("vv-img"))||{};}catch(e){return {};}})();S.returns=ld("vv-returns");S.sus=(function(){try{return JSON.parse(localStorage.getItem("vv-sus"))||{};}catch(e){return {};}})();S.cxl=(function(){try{return JSON.parse(localStorage.getItem("vv-cxl"))||{};}catch(e){return {};}})();
+function lsj(k,d){try{return JSON.parse(localStorage.getItem(k))||d;}catch(e){return d;}}
+S.pick=null;S.orders=ld("vv-orders");S.img=(function(){try{return JSON.parse(localStorage.getItem("vv-img"))||{};}catch(e){return {};}})();S.returns=ld("vv-returns");S.rk=lsj("vv-rk",{});S.rks=lsj("vv-rks",null);S.sok=lsj("vv-susok",{});S.sus=(function(){try{return JSON.parse(localStorage.getItem("vv-sus"))||{};}catch(e){return {};}})();S.cxl=(function(){try{return JSON.parse(localStorage.getItem("vv-cxl"))||{};}catch(e){return {};}})();
 function bz(t){return S.biz==="all"||t.biz===S.biz;}
 function chip(x,c){return '<span class="tag '+(c||"")+'">'+esc(x)+'</span>';}
 function $(id){return document.getElementById(id);}
@@ -580,7 +581,7 @@ function oCard(o,n){
   if(S.pick&&o.st===0&&oCtx==="p"&&!ip)tick='<input class="chk" type="checkbox" data-pick="1" aria-label="Select this order"'+(S.pick[o.id]?" checked":"")+'>';
   else if(o.st===1&&oCtx==="o"&&hasDoc(o)&&!cx)tick='<input class="chk" type="checkbox" data-ps="'+o.id+'" aria-label="Select to print"'+(prtSel[o.id]?" checked":"")+'>';
   var im=skuImg(o.sku),q=Number(o.qty)||1,az=o.mkt==="Amazon"&&/^\d{3}-\d{7}-\d{7}$/.test(o.oid||""),eid=encodeURIComponent(o.oid),A="https://sellercentral.amazon.in/";
-  var h='<div class="task oc'+(late?" late":"")+(o.st===3?" done":"")+'" data-oid="'+o.id+'">'+(cx?'<div class="cxln">\u26d4 Cancelled by buyer. Do not ship.</div>':S.sus[o.oid]?'<div class="susln">\u26a0 Suspicious: '+esc(S.sus[o.oid].why||"check this order")+'</div>':"")+(ip?'<div class="prcln">'+(ip===2?"Being booked now":"Sent for booking, waiting")+'</div>':"");
+  var h='<div class="task oc'+(late?" late":"")+(o.st===3?" done":"")+'" data-oid="'+o.id+'">'+(cx?'<div class="cxln">\u26d4 Cancelled by buyer. Do not ship.</div>':S.sus[o.oid]?'<div class="susln">\u26a0 Suspicious: '+esc(S.sus[o.oid].why||"check this order")+' <button type="button" class="susx" data-a="sus">Remove tag</button></div>':(S.rk[o.oid]&&o.st<2)?'<div class="rkln">Higher return chance: '+esc(S.rk[o.oid].w)+'</div>':"")+(ip?'<div class="prcln">'+(ip===2?"Being booked now":"Sent for booking, waiting")+'</div>':"");
   h+=oHead(tick,n,o.oid,q)+'<div class="obx">'+oName(o.oid,o.prod)+'<div class="opr">'+(im?'<img class="oimg" loading="lazy" alt="" src="'+esc(im)+'">':"")+'<div class="otx"><div class="om">'+(rs(o.price)?"<b>"+rs(o.price)+"</b> + GST":"")+(q>1?'<span class="r">Pack '+q+' pieces</span>':"")+(pr?chip(o.ship):"")+'</div></div></div>';
   var fld=function(k,lab){return oRow(lab,o[k]?"<b>"+esc(o[k])+"</b>":'<input data-of="'+k+'" aria-label="'+lab+'" placeholder="Not captured yet">');},pf=pfOf(o.oid);
   h+='<dl class="odl">'+oRow("Ship by",'<b>'+nice(o.by)+'</b>'+(lf&&(lf.bad||o.by===td)?'<br><span class="'+(lf.bad?"r":"")+'">'+esc(o.by<td?"Date passed":lf.t)+'</span>':""))+(o.sku?oRow("SKU",esc(o.sku)):"");
@@ -690,6 +691,34 @@ function mergeCxl(list){
   var cx=false;(list||[]).forEach(function(id){if(id&&!S.cxl[id]){S.cxl[id]=Date.now();cx=true;}});
   if(cx){try{localStorage.setItem("vv-cxl",JSON.stringify(S.cxl));}catch(e){}render();}
 }
+// Return risk check from the script: red = suspicious (tag, left out of Select all), amber = higher return chance (only a line on the card)
+function mergeRisk(k){
+  if(!k||!k.map)return;
+  var old=JSON.stringify([S.rk,S.rks]),cs=false,am={};
+  Object.keys(k.map).forEach(function(id){
+    var x=k.map[id];
+    if(x.l<2){am[id]=x;return;}
+    if(S.sok[id])return;   // you removed the tag from this order, so it stays removed
+    if(!S.sus[id]||(S.sus[id].rk&&S.sus[id].why!==x.w)){S.sus[id]={why:x.w,ts:Date.now(),auto:true,rk:1};cs=true;}
+  });
+  Object.keys(S.sus).forEach(function(id){if(S.sus[id].rk&&!(k.map[id]&&k.map[id].l===2)){delete S.sus[id];cs=true;}});
+  S.rk=am;S.rks=k.sum||null;
+  if(!cs&&old===JSON.stringify([S.rk,S.rks]))return;
+  try{localStorage.setItem("vv-sus",JSON.stringify(S.sus));localStorage.setItem("vv-rk",JSON.stringify(S.rk));localStorage.setItem("vv-rks",JSON.stringify(S.rks));}catch(e){}
+  render();renderOrders();
+}
+function riskBox(){
+  var b=$("rkBox"),s=S.rks;if(!b)return;
+  if(!s){b.innerHTML="";return;}
+  var pc=function(a){return a[2]+" of "+a[1]+" ("+Math.round(a[2]/a[1]*100)+"%)";},t=s.test||{},pr=function(a){return a[0]?a[1]+" of "+a[0]+" ("+Math.round(a[1]/a[0]*100)+"%)":"none yet";};
+  var tb=function(h,l){return l&&l.length?'<b>'+h+'</b><table class="rkt">'+l.map(function(a){return '<tr><td>'+esc(a[0])+(a[3]?', '+a[3]+' with wrong or missing item':'')+'</td><td>'+pc(a)+'</td></tr>';}).join("")+'</table>':"";};
+  var op=b.querySelector("details"),o=op&&op.open,d=new Date(s.ts);
+  b.innerHTML='<details class="panel"'+(o?" open":"")+' style="margin-top:14px"><summary style="cursor:pointer"><b>Return risk check</b> <small>'+(s.red?s.red+" suspicious, ":"")+s.amb+" with higher chance, "+s.open+" new or booked orders"+'</small></summary>'+
+    '<p class="meta" style="margin:8px 0">Learned from '+s.n+' finished orders, '+s.b+' came back. Last learned '+nice(fmt(d))+", "+d.toLocaleTimeString("en-IN",{hour:"numeric",minute:"2-digit"})+'. It learns again whenever an order or return is updated.</p>'+
+    (s.noArea?'<p class="meta" style="margin:0 0 8px">'+s.noArea+' new order'+(s.noArea>1?"s are":" is")+' not checked for area yet, the PIN code is still missing.</p>':"")+
+    tb("Suspicious areas",s.pins)+tb("Payment",s.pay)+tb("Buyer",s.bus)+tb("States with most returns",s.states)+tb("States with least returns",s.good)+tb("Items with most returns",s.items)+
+    (t.n?'<b>Is it right?</b><p class="meta" style="margin:4px 0 0">Tested on '+t.n+' past orders it had not seen.</p><table class="rkt"><tr><td>Red tag, came back</td><td>'+pr(t.r)+'</td></tr><tr><td>Amber line, came back</td><td>'+pr(t.a)+'</td></tr><tr><td>No tag, came back</td><td>'+pr(t.g)+'</td></tr></table>':"")+'</details>';
+}
 function mergeRes(res){
   var ch=false,ci=false;
   Object.keys(res||{}).forEach(function(k){
@@ -703,7 +732,7 @@ function mergeRes(res){
     if(k.indexOf("SUS:")!==0)return;
     var id=k.slice(4),r=res[k]||{},w=(r.note||"").trim();
     if(r.st==="failed"||!w){if(S.sus[id]){delete S.sus[id];cs=true;}}
-    else if(!S.sus[id]||S.sus[id].why!==w){S.sus[id]={why:w,ts:Date.now(),auto:true};cs=true;}
+    else if(!S.sok[id]&&(!S.sus[id]||S.sus[id].why!==w)){S.sus[id]={why:w,ts:Date.now(),auto:true};cs=true;}
   });
   if(cs){try{localStorage.setItem("vv-sus",JSON.stringify(S.sus));}catch(e){}ch=true;}
   var cx=false;
@@ -954,14 +983,14 @@ function renderOrders(){
   $("cxAlert").innerHTML=al.map(function(o){return '<div class="panel" style="border-left:6px solid var(--bad,#c0392b);margin-bottom:10px"><b class="bad">\u26d4 Cancelled after booking</b><div class="meta">'+esc(o.prod||"Order")+' &nbsp; '+esc(o.oid)+'</div><p style="margin:6px 0">Do not hand this parcel to the courier. Cancel the pickup on Amazon if it is still booked.</p><div class="acts"><button type="button" class="btn" data-cxa="'+esc(o.oid)+'">Got it</button></div></div>';}).join("");
   var set=function(k,t){var b=document.querySelector('#oSub [data-s="'+k+'"] .n');if(b)b.textContent=t;};
   set("new",pend.length);set("sch",sched.length);set("pk",pk.length);set("cm",cmp.length);
-  newBar();procShow();nmFit($("oWrap"));
+  newBar();procShow();riskBox();nmFit($("oWrap"));
 }
 $("oWrap").addEventListener("change",function(e){
   var c0=e.target.closest(".task");
   if(e.target.dataset.ps){prtSel[e.target.dataset.ps]=e.target.checked;prtPanel("");return;}
   if((e.target.dataset.dlv||e.target.dataset.hbu)&&c0){var d0=S.orders.filter(function(x){return x.id===c0.dataset.oid;})[0];if(d0&&e.target.checked){var hb=!!e.target.dataset.hbu;if(!window.confirm(hb?"Mark this order as handed over by you? It will move to Completed.":"Mark this order as handed over? It will move to Completed.")){e.target.checked=false;return;}if(hb&&!d0.hdAt)d0.hdAt=Date.now();d0.st=3;d0.dlAt=Date.now();sv("vv-orders",S.orders);render();}return;}
   if(e.target.dataset.hand&&c0){var ho=S.orders.filter(function(x){return x.id===c0.dataset.oid;})[0];if(ho&&ho.st===1&&e.target.checked){if(!window.confirm("Mark this order as picked up by the courier?")){e.target.checked=false;return;}ho.st=2;ho.hdAt=Date.now();sv("vv-orders",S.orders);render();}return;}
-  if(e.target.dataset.pick&&c0&&S.pick){var po=S.orders.filter(function(x){return x.id===c0.dataset.oid;})[0];if(e.target.checked&&po&&S.sus[po.oid]&&!window.confirm("This order is marked suspicious"+(S.sus[po.oid].why?" ("+S.sus[po.oid].why+")":"")+". Process it anyway?")){e.target.checked=false;return;}S.pick[c0.dataset.oid]=e.target.checked;if(!$("procBox").querySelector(".panel"))pickBar();return;}
+  if(e.target.dataset.pick&&c0&&S.pick){var po=S.orders.filter(function(x){return x.id===c0.dataset.oid;})[0];if(e.target.checked&&po&&S.sus[po.oid]&&!window.confirm("This order is marked suspicious"+(S.sus[po.oid].why?" ("+S.sus[po.oid].why+")":"")+". If you send it, record a packing video and the weight first. Process it anyway?")){e.target.checked=false;return;}S.pick[c0.dataset.oid]=e.target.checked;if(!$("procBox").querySelector(".panel"))pickBar();return;}
   var f=e.target.dataset.of,c=e.target.closest(".task");if(!f||!c)return;
   var o=S.orders.filter(function(x){return x.id===c.dataset.oid;})[0];if(!o)return;
   o[f]=e.target.value.trim();sv("vv-orders",S.orders);
@@ -992,8 +1021,8 @@ $("oWrap").addEventListener("click",function(e){
   if(a==="mbk"){if(window.confirm("Mark this order as already booked on Amazon? It will move to Waiting for pickup."))markBooked([o]);return;}
   if(a==="prec"||a==="pstk"){onePrint(o,a==="prec"?"rec":"stk");return;}
   if(a==="sus"){
-    if(S.sus[o.oid])delete S.sus[o.oid];
-    else{var w=window.prompt("Why is this order suspicious? (short reason, optional)","");if(w===null)return;S.sus[o.oid]={why:(w||"").trim(),ts:Date.now()};if(S.pick)S.pick[o.id]=false;}
+    if(S.sus[o.oid]){if(!window.confirm("Remove the suspicious tag from this order?"))return;if(S.sus[o.oid].auto){S.sok[o.oid]=Date.now();try{localStorage.setItem("vv-susok",JSON.stringify(S.sok));}catch(er){}}delete S.sus[o.oid];}
+    else{delete S.sok[o.oid];var w=window.prompt("Why is this order suspicious? (short reason, optional)","");if(w===null)return;S.sus[o.oid]={why:(w||"").trim(),ts:Date.now()};if(S.pick)S.pick[o.id]=false;}
     try{localStorage.setItem("vv-sus",JSON.stringify(S.sus));}catch(er){}
     renderOrders();if(S.pick)pickBar();render();return;
   }
@@ -1390,7 +1419,7 @@ function fetchReturns(quiet){
     var srcO={};(j.orders||[]).forEach(function(it){srcO[it.oid]=1;});
     S.orders=S.orders.filter(function(o){return (!oldO[o.oid]&&(o.by||"9")>=OCUT)&&(hasDoc(o)||(!(j.orders||[]).length||srcO[o.oid]));});
     if(addedO||S.orders.length!==n0)sv("vv-orders",S.orders);
-    mergeRes(j.res);mergeCxl(j.cxl);
+    mergeRes(j.res);mergeCxl(j.cxl);mergeRisk(j.risk);
     if(j.req)procTake(j);
     (j.otps||[]).forEach(function(o){
       if(o.date!==td)return;
@@ -1535,7 +1564,7 @@ $("v-money").addEventListener("change",function(e){
   var y=window.scrollY,ne=i.closest(".ci").nextElementSibling;if(!ne||!ne.querySelector("input")||document.activeElement===document.body){renderMoney();window.scrollTo(0,y);if($("ciMsg"))$("ciMsg").textContent="Saving...";}
 });
 /* ---- backup of this phone in your Drive ---- */
-var BKK=["vv-desk","vv-orders","vv-returns","vv-cxl","vv-sus","vv-cxa","vv-pickup2","vv-sugx","vv-stk-by","vv-size","vv-theme","vv-rcm","vv-cost","vv-biz"],bkBusy=false,bkAv=null;
+var BKK=["vv-desk","vv-orders","vv-returns","vv-cxl","vv-sus","vv-susok","vv-cxa","vv-pickup2","vv-sugx","vv-stk-by","vv-size","vv-theme","vv-rcm","vv-cost","vv-biz"],bkBusy=false,bkAv=null;
 function bkDev(){var d=lookGet("vv-dev");if(!d){d=uid();try{localStorage.setItem("vv-dev",d);}catch(e){}}return d;}
 function bkHash(t){var h=5381;for(var i=0;i<t.length;i++)h=((h*33)^t.charCodeAt(i))>>>0;return h+"."+t.length;}
 function bkWorth(){return S.tasks.length>0||S.returns.some(function(r){return r.recv&&r.d>CUT;})||S.orders.some(function(o){return o.hdAt||o.dlAt||o.man;});}
