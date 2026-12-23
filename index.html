@@ -46,6 +46,7 @@ input,select,textarea{width:100%;font:inherit;color:var(--ink);background:var(--
 :focus-visible{outline:3px solid var(--steel);outline-offset:2px}
 .save.done{background:var(--ok);color:#fff}
 .pbar{height:10px;background:var(--line);border-radius:6px;overflow:hidden;margin:8px 0}.pbar i{display:block;height:100%;background:var(--ok);width:0;transition:width .4s}
+.prcln{background:#2f6fb0;color:#fff;font-weight:700;font-size:.9rem;padding:5px 12px}.prw{border-top:1px solid var(--line);padding:9px 0 8px;margin-top:9px}.prw+.prw{margin-top:0}.prw b,.prw span{display:block}.prw .pn{font-size:.88rem;color:var(--mute);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin:1px 0 3px}.prw .ps{font-size:.9rem;font-weight:700}.prw .g{color:var(--ok)}.prw .r{color:var(--danger)}.prw .w{color:#2f6fb0}:root[data-theme="dark"] .prw .w{color:#8fc0ee}
 .pst{margin:2px 0;font-size:.95rem}.pst.d{color:var(--ok);font-weight:700}.pst.c{font-weight:800}.pst.w{color:var(--mute)}
 .save{background:var(--ink);color:var(--bg);border:0;border-radius:6px;padding:11px 18px;font:inherit;font-weight:700;cursor:pointer;margin-top:12px}
 h2{font-size:1.05rem;font-weight:800;margin:22px 0 8px}
@@ -258,6 +259,7 @@ main{padding:12px 14px calc(var(--nav) + 28px)}
   <div id="oneMsg"></div>
   <div id="oWrap">
     <div id="op-new">
+      <div id="procPan"></div>
       <div id="procBox"></div>
       <div id="pList"></div>
     </div>
@@ -462,7 +464,7 @@ function renderTasks(){
 
 document.getElementById("date").textContent=new Date().toLocaleDateString("en-IN",{weekday:"short",day:"numeric",month:"short"});
 document.getElementById("tabs").addEventListener("click",function(e){
-  var b=e.target.closest(".tab");if(!b)return;S.biz=b.dataset.b;grpClose();
+  var b=e.target.closest(".tab");if(!b)return;S.biz=b.dataset.b;grpClose();if($("procBox")){$("procBox").innerHTML="";}
   try{localStorage.setItem("vv-biz",S.biz);}catch(err){}
   applyBiz();
   pkFill();
@@ -571,10 +573,11 @@ var oCtx="o";
 function oCard(o,n){
   var lf=leftTxt(o),late=!!(lf&&lf.bad);
   var cx=S.cxl[o.oid],tick="",td=today(),pr=o.ship&&/prime|same|next/i.test(o.ship);
-  if(S.pick&&o.st===0&&oCtx==="p")tick='<input class="chk" type="checkbox" data-pick="1" aria-label="Select this order"'+(S.pick[o.id]?" checked":"")+'>';
+  var ip=o.st===0&&!cx&&(S.prc||{})[o.oid];
+  if(S.pick&&o.st===0&&oCtx==="p"&&!ip)tick='<input class="chk" type="checkbox" data-pick="1" aria-label="Select this order"'+(S.pick[o.id]?" checked":"")+'>';
   else if(o.st===1&&oCtx==="o"&&hasDoc(o)&&!cx)tick='<input class="chk" type="checkbox" data-ps="'+o.id+'" aria-label="Select to print"'+(prtSel[o.id]?" checked":"")+'>';
   var im=skuImg(o.sku),q=Number(o.qty)||1,az=o.mkt==="Amazon"&&/^\d{3}-\d{7}-\d{7}$/.test(o.oid||""),eid=encodeURIComponent(o.oid),A="https://sellercentral.amazon.in/";
-  var h='<div class="task oc'+(late?" late":"")+(o.st===3?" done":"")+'" data-oid="'+o.id+'">'+(cx?'<div class="cxln">\u26d4 Cancelled by buyer. Do not ship.</div>':S.sus[o.oid]?'<div class="susln">\u26a0 Suspicious: '+esc(S.sus[o.oid].why||"check this order")+'</div>':"");
+  var h='<div class="task oc'+(late?" late":"")+(o.st===3?" done":"")+'" data-oid="'+o.id+'">'+(cx?'<div class="cxln">\u26d4 Cancelled by buyer. Do not ship.</div>':S.sus[o.oid]?'<div class="susln">\u26a0 Suspicious: '+esc(S.sus[o.oid].why||"check this order")+'</div>':"")+(ip?'<div class="prcln">'+(ip===2?"Being booked now":"Sent for booking, waiting")+'</div>':"");
   h+=oHead(tick,n,o.oid,q)+'<div class="obx">'+oName(o.oid,o.prod)+'<div class="opr">'+(im?'<img class="oimg" loading="lazy" alt="" src="'+esc(im)+'">':"")+'<div class="otx"><div class="om">'+(rs(o.price)?"<b>"+rs(o.price)+"</b> + GST":"")+(q>1?'<span class="r">Pack '+q+' pieces</span>':"")+(pr?chip(o.ship):"")+'</div></div></div>';
   var fld=function(k,lab){return oRow(lab,o[k]?"<b>"+esc(o[k])+"</b>":'<input data-of="'+k+'" aria-label="'+lab+'" placeholder="Not captured yet">');},pf=pfOf(o.oid);
   h+='<dl class="odl">'+oRow("Ship by",'<b>'+nice(o.by)+'</b>'+(lf&&(lf.bad||o.by===td)?'<br><span class="'+(lf.bad?"r":"")+'">'+esc(o.by<td?"Date passed":lf.t)+'</span>':""))+(o.sku?oRow("SKU",esc(o.sku)):"");
@@ -587,7 +590,7 @@ function oCard(o,n){
   if(o.st===1&&!cx)h+='<div class="hrow"><label class="hand"><input type="checkbox" data-hand="1"> Picked up by courier</label><label class="hand"><input type="checkbox" data-hbu="1"> Handed over by us</label></div>';
   if(o.st===2&&!cx)h+='<div class="hrow"><label class="hand"><input type="checkbox" data-dlv="1"> Handed over, complete this order</label></div>';
   h+='<div class="acts">';
-  if(az&&o.st===0)h+='<a class="btn nx" target="_blank" rel="noopener" href="'+A+'easyship/schedule?orderID='+eid+'">Schedule pickup</a><button type="button" class="btn" data-a="mbk">Mark as booked</button>';
+  if(az&&o.st===0)h+=(ip?"":'<a class="btn nx" target="_blank" rel="noopener" href="'+A+'easyship/schedule?orderID='+eid+'">Schedule pickup</a>')+'<button type="button" class="btn" data-a="mbk">Mark as booked</button>';
   if(o.st>0&&hasDoc(o))h+='<button class="btn nx" data-a="prec" type="button">Print record'+(o.prtR?" \u2713":"")+'</button><button class="btn nx" data-a="pstk" type="button">Print sticker'+(o.prtS?" \u2713":"")+'</button>';
   if(o.st>0&&!hasDoc(o)&&az)h+='<a class="btn nx" target="_blank" rel="noopener" href="'+A+'easyship/print-documents?orderID='+eid+'">Reprint on Amazon</a>';
   if(az)h+='<a class="btn" target="_blank" rel="noopener" href="'+A+'orders-v3/order/'+eid+'">Open order</a>';
@@ -615,13 +618,13 @@ document.addEventListener("click",function(e){
 function oRow(l,v){return '<div><dt>'+l+'</dt><dd>'+v+'</dd></div>';}
 /* profit of each order, worked out once for every redraw */
 function pfOf(oid){if(!S.pfm){S.pfm={};try{mRows().forEach(function(x){S.pfm[x.oid]=x;});}catch(e){}}return S.pfm[oid];}
-function pendingOrders(){return S.orders.filter(function(o){return bz(o)&&o.st===0&&!S.cxl[o.oid];}).sort(function(a,b){return a.by<b.by?-1:1;});}
+function pendingOrders(){var pr=procMap();return S.orders.filter(function(o){return bz(o)&&o.st===0&&!S.cxl[o.oid]&&!pr[o.oid];}).sort(function(a,b){return a.by<b.by?-1:1;});}
 var procList=[];
 function procAsk(list){
   procList=list;
-  var n=list.length,c=gcfg();
+  var n=list.length,c=gcfg(),ad=procMine().some(procOpen);
   if(!c.url||!c.key){$("procBox").innerHTML='<section class="panel"><b>The email link is not set up on this phone.</b><p class="meta">Open the Returns tab, paste your link and key, then try again.</p><div class="acts"><button type="button" class="btn" data-p="close">Close</button></div></section>';return;}
-  $("procBox").innerHTML='<div class="fbar" data-ask="1"><p class="meta"><b style="color:var(--ink)">Send '+n+' order'+(n>1?"s":"")+' for booking?</b> '+nextCheck()+'</p><button type="button" class="btn sm" data-p="back">Back</button><button type="button" class="btn sm" data-p="no">Book myself</button><button type="button" class="btn nx big" data-p="send">Yes, send</button><p class="meta" style="display:flex;align-items:center;gap:8px"><span style="flex:1">Already booked by hand?</span><button type="button" class="btn" style="flex:none" data-p="mbk">Mark as booked</button></p><p class="meta" id="procMsg"></p></div>';
+  $("procBox").innerHTML='<div class="fbar" data-ask="1"><p class="meta"><b style="color:var(--ink)">'+(ad?"Add ":"Send ")+n+' order'+(n>1?"s":"")+(ad?" to processing?":" for booking?")+'</b> '+nextCheck()+'</p><button type="button" class="btn sm" data-p="back">Back</button><button type="button" class="btn sm" data-p="no">Book myself</button><button type="button" class="btn nx big" data-p="send">'+(ad?"Yes, add":"Yes, send")+'</button><p class="meta" style="display:flex;align-items:center;gap:8px"><span style="flex:1">Already booked by hand?</span><button type="button" class="btn" style="flex:none" data-p="mbk">Mark as booked</button></p><p class="meta" id="procMsg"></p></div>';
 }
 function procManual(list){
   $("procBox").innerHTML='<section class="panel"><p style="margin-top:0"><b>Do these manually.</b> Book each pickup in Seller Central, then print the label and invoice.</p>'+list.map(function(o,i){return '<div class="task"><div class="body"><div class="t"><span class="num">'+(i+1)+'.</span> '+esc(o.prod)+'</div><div class="meta">'+esc(o.oid)+', ship by '+nice(o.by)+'</div>'+(/^\d{3}-\d{7}-\d{7}$/.test(o.oid||"")?'<div class="acts"><a class="btn nx" target="_blank" rel="noopener" href="https://sellercentral.amazon.in/easyship/schedule?orderID='+encodeURIComponent(o.oid)+'">Schedule pickup on Amazon</a></div>':"")+'</div></div>';}).join("")+'<div class="acts"><button type="button" class="btn" data-p="close">Close</button></div></section>';
@@ -636,18 +639,30 @@ function markBooked(l){
 }
 function pickN(){return pendingOrders().filter(function(o){return S.pick&&S.pick[o.id];}).length;}
 function pickBar(){
-  var n=pickN(),all=pendingOrders().filter(function(o){return !S.sus[o.oid];}).length;
-  $("procBox").innerHTML='<div class="fbar" data-bar="1"><button type="button" class="btn sm" data-p="'+(n&&n>=all?"pickcancel":"picksall")+'">'+(n&&n>=all?"Clear":"Select all")+'</button><button type="button" class="btn nx big" data-p="picksend"'+(n?"":" disabled")+'>'+(n?"Send "+n+" selected":"Tick orders to send")+'</button></div>';
+  var n=pickN(),ad=procMine().some(procOpen),all=pendingOrders().filter(function(o){return !S.sus[o.oid];}).length;
+  $("procBox").innerHTML='<div class="fbar" data-bar="1"><button type="button" class="btn sm" data-p="'+(n&&n>=all?"pickcancel":"picksall")+'">'+(n&&n>=all?"Clear":"Select all")+'</button><button type="button" class="btn nx big" data-p="picksend"'+(n?"":" disabled")+'>'+(ad?(n?"Add "+n+" to processing":"Tick orders to add"):n?"Send "+n+" selected":"Tick orders to send")+'</button></div>';
 }
 /* keeps the ticks and the send bar in step with the list */
 function newBar(){
-  if(typeof oSubV==="undefined"||oSubV!=="new"||procTimer)return;
+  if(typeof oSubV==="undefined"||oSubV!=="new")return;
   var bx=$("procBox");if(bx.querySelector(".panel,[data-ask]"))return;
   if(!pendingOrders().length){S.pick=null;bx.innerHTML="";return;}
   if(!S.pick){S.pick={};renderOrders();return;}
   pickBar();
 }
-var procTimer=null,procReq=null,procRes={};
+var procTimer=null,procReq=null,procRes={},procHide={},procSeen={};
+/* One request list is shared by both firms. Each firm's page shows only its own orders. */
+function procAll(){var r=procReq;if(!r)return [];return r.all||(r.orders||[]).map(function(o){return {oid:o.oid,biz:o.biz,at:r.ts,f:r.status==="cancelled"?1:0,c:r.status==="working"?1:0};});}
+function procMine(){return procAll().filter(function(o){return o.biz===S.biz;});}
+function procRs(o){var x=procRes[o.oid];return x&&(o.f===2||x.ts>=o.at)?x:null;}
+function procLive(){return !!procReq&&(procReq.status==="waiting"||procReq.status==="working");}
+function procOpen(o){return procLive()&&!o.f&&!procRs(o);}
+function procMap(){var m={};procAll().forEach(function(o){if(procOpen(o))m[o.oid]=o.c?2:1;});return m;}
+function procTake(j){
+  procReq=j.req;procRes=j.res||{};
+  procAll().forEach(function(o){if(procOpen(o))procSeen[o.biz]=1;});
+  if(!procLive())procStop();else if(!procTimer)procTimer=setInterval(procPoll,10000);
+}
 function procApi(act,body){
   var c=gcfg();
   if(body)return fetch(c.url,{method:"POST",body:JSON.stringify(Object.assign({key:c.key,action:act},body))}).then(function(r){return r.json();});
@@ -703,57 +718,66 @@ function nextCheck(){
   var mins=best-m;return "Claude picks this up at "+txt+" (in "+(mins>=60?Math.floor(mins/60)+" h ":"")+(mins%60)+" min).";
 }
 function procShow(){
-  var r=procReq;if(!r||!$("procBox"))return;
-  var tot=r.orders.length,cnt={booked:0,ship:0,skip:0,fail:0,wait:0},last=Math.max(r.ts||0,r.cts||0,r.sts||0),rows=[];
-  r.orders.forEach(function(o){
-    var x=procRes[o.oid];x=x&&x.ts>=r.ts?x:null;
-    var so=S.orders.filter(function(z){return z.oid===o.oid;})[0]||{},prod=so.prod||o.prod||"",t="Waiting";
-    if(!x)cnt.wait++;
-    else{last=Math.max(last,x.ts||0);
-      if(x.st==="booked"){cnt.booked++;t="Booked. Invoice "+(x.inv||"?")+", tracking "+(x.awb||"?")+(x.fee?", fee Rs "+x.fee:"")+(x.slot?", pickup "+x.slot:"");}
-      else if(x.st==="skipped"&&/already (shipped|picked|handed)/i.test(x.note||"")){cnt.ship++;t="Already shipped (marked done)";}
-      else{if(x.st==="skipped")cnt.skip++;else cnt.fail++;t=(x.st==="skipped"?"Skipped: ":"Failed: ")+(x.note||"");}}
-    rows.push({o:o,prod:prod,t:t,w:!x,sh:x&&x.st==="skipped"&&/already (shipped|picked|handed)/i.test(x.note||"")});
+  var el=$("procPan"),l=procMine(),r=procReq;if(!el)return;
+  if(!l.length||!procSeen[S.biz]||procHide[S.biz]===procKey(l)){el.innerHTML="";return;}
+  var cnt={booked:0,ship:0,skip:0,fail:0},rows=[],open=l.filter(procOpen),live=open.length>0,taken=open.some(function(o){return o.c;}),later=open.filter(function(o){return !o.c;}),last=0,cxn=0;
+  l.forEach(function(o){
+    var x=procRs(o),so=S.orders.filter(function(z){return z.oid===o.oid;})[0]||{},t=o.c?"Being booked now":taken?"Added later, next in line":"Waiting",sh=false,k="w";
+    if(x){last=Math.max(last,x.ts||0);k="";
+      if(x.st==="booked"){cnt.booked++;k="g";t="Booked."+(x.inv?" Invoice "+x.inv+".":"")+(x.awb?" Tracking "+x.awb+".":"")+(x.fee?" Fee Rs "+x.fee+".":"")+(x.slot?" Pickup "+x.slot+".":"");}
+      else if(x.st==="skipped"&&/already (shipped|picked|handed)/i.test(x.note||"")){cnt.ship++;t="Already shipped (marked done)";sh=true;}
+      else{k="r";if(x.st==="skipped")cnt.skip++;else cnt.fail++;t=(x.st==="skipped"?"Skipped: ":"Failed: ")+(x.note||"");}}
+    else if(o.f===1){cxn++;k="";t="Cancelled";}
+    else if(o.f===2){cnt.booked++;k="g";t="Finished";}
+    rows.push({o:o,prod:so.prod||o.prod||"",t:t,k:k,w:k==="w",sh:sh});
   });
-  var fin=tot-cnt.wait,pct=tot?Math.round(fin*100/tot):0,age=Math.round((Date.now()-r.ts)/60000);
-  var live=r.status==="waiting"||r.status==="working";
-  var st1="d",st2=r.status==="waiting"?"c":"d",st3=r.status==="working"?"c":(r.status==="waiting"?"w":"d"),st4=r.status==="done"?"d":"w";
-  var h='<section class="panel"><h2 style="margin-top:0">'+(r.status==="done"?"All done":r.status==="cancelled"?"Cancelled":"Processing "+tot+" order"+(tot>1?"s":""))+'</h2>';
-  h+='<div class="pst '+st1+'">'+(st1==="d"?"\u2713 ":"\u25cb ")+'Sent</div>';
-  h+='<div class="pst '+st2+'">'+(st2==="d"?"\u2713 ":st2==="c"?"\u25cf ":"\u25cb ")+(r.status==="waiting"?"Waiting for Claude to pick it up":"Claude picked it up")+'</div>';
-  h+='<div class="pst '+st3+'">'+(st3==="d"?"\u2713 ":st3==="c"?"\u25cf ":"\u25cb ")+(r.status==="working"?esc(r.stage||"Booking orders")+" ("+fin+" of "+tot+" done)":"Booking orders")+'</div>';
-  h+='<div class="pst '+st4+'">'+(st4==="d"?"\u2713 ":"\u25cb ")+'Done</div>';
-  h+='<div class="pbar"><i style="width:'+pct+'%"></i></div>';
-  h+='<p class="meta" style="margin:0">'+fin+' of '+tot+' finished: '+cnt.booked+' booked, '+cnt.ship+' already shipped, '+cnt.skip+' skipped, '+cnt.fail+' failed.'+(live?' Last update '+ago(last)+'.':'')+'</p>';
-  if(r.status==="waiting"){h+='<p class="meta" style="margin:6px 0"><b>'+nextCheck()+'</b></p>';if(age>=20)h+='<p class="bad"><b>Not picked up for '+age+' minutes.</b> Check that the accountant PC is on, or book them yourself.</p>';h+='<div class="acts"><button type="button" class="btn nx" data-p="selfbook">Book myself</button></div>';}
-  var show=rows.length<=10?rows:rows.filter(function(x){return !x.w&&!x.sh;});
-  h+=show.map(function(x){return '<div class="task"><div class="body"><div class="t">'+esc(x.prod)+'</div><div class="meta">'+esc(x.o.oid)+'</div><div class="meta"><b>'+esc(x.t)+'</b></div></div></div>';}).join("");
-  h+='<div class="acts">';
-  if(live)h+='<button type="button" class="btn" data-p="cancelreq">Cancel request</button>';
-  h+='<button type="button" class="btn" data-p="close">Close</button></div></section>';
-  $("procBox").innerHTML=h;
+  var tot=l.length-cxn,fin=tot-open.length,pct=tot?Math.round(fin*100/tot):0,age=later.length?Math.round((Date.now()-Math.min.apply(null,later.map(function(o){return o.at;})))/60000):0;
+  var other=S.biz==="vb"?/janta/i:/\bvb\b|v\s?b\s+enter/i,stg=taken&&r.stage&&!other.test(r.stage)?r.stage:"Booking orders";
+  var stp=function(c,t){return '<div class="pst '+c+'">'+(c==="d"?"\u2713 ":c==="c"?"\u25cf ":"\u25cb ")+t+'</div>';};
+  var h='<section class="panel"><h2 style="margin-top:0">'+(live?"Processing "+tot+" order"+(tot>1?"s":""):tot?"All done":"Cancelled")+'</h2>';
+  if(tot){
+    h+=stp("d","Sent")+stp(live&&!taken?"c":"d",live&&!taken?"Waiting for Claude to pick it up":"Claude picked it up")+stp(!live?"d":taken?"c":"w",esc(stg)+(live?" ("+fin+" of "+tot+" done)":""))+stp(live?"w":"d","Done");
+    h+='<div class="pbar"><i style="width:'+pct+'%"></i></div><p class="meta" style="margin:0">'+fin+' of '+tot+' finished: '+cnt.booked+' booked, '+cnt.ship+' already shipped, '+cnt.skip+' skipped, '+cnt.fail+' failed.'+(live&&last?' Last update '+ago(last)+'.':'')+'</p>';
+  }
+  if(taken&&later.length)h+='<p class="meta" style="margin:6px 0"><b>'+later.length+' added later.</b> Booked at the next check. '+nextCheck()+'</p>';
+  else if(live&&!taken){
+    h+='<p class="meta" style="margin:6px 0"><b>'+(r.status==="working"?"The PC is busy now. These are next in line.":nextCheck())+'</b></p>';
+    if(r.status==="waiting"&&age>=20)h+='<p class="bad"><b>Not picked up for '+age+' minutes.</b> Check that the accountant PC is on, or book them yourself.</p>';
+  }
+  h+=(rows.length<=10?rows:rows.filter(function(x){return !x.w&&!x.sh;})).map(function(x){return '<div class="prw"><b>'+esc(x.o.oid)+'</b><span class="pn">'+esc(x.prod)+'</span><span class="ps '+x.k+'">'+esc(x.t)+'</span></div>';}).join("");
+  h+='<div class="acts">'+(live&&!taken?'<button type="button" class="btn nx" data-p="selfbook">Book myself</button>':"")+(live?'<button type="button" class="btn" data-p="cancelreq">Cancel request</button>':"")+'<button type="button" class="btn" data-p="close">Close</button></div></section>';
+  el.innerHTML=h;
 }
+function procKey(l){return Math.max.apply(null,l.map(function(o){return o.at;}));}
 function procPoll(){
   procApi("status").then(function(j){
-    if(!j||!j.ok||!j.req)return;
-    procReq=j.req;procRes=j.res||{};if(j.docs)setDocs(j.docs);mergeRes(procRes);procShow();
-    if(j.req.status==="done"||j.req.status==="cancelled")procStop();
+    if(!j||!j.ok)return;if(!j.req){procStop();return;}
+    var k=JSON.stringify(procMap());procTake(j);if(j.docs)setDocs(j.docs);mergeRes(procRes);
+    if(JSON.stringify(procMap())!==k)renderOrders();else procShow();
   }).catch(function(){});
 }
 function procSend(){
-  var fee=0;
-  var os=procList.map(function(o){return {oid:o.oid,biz:o.biz,prod:o.prod,by:o.by};});
+  var os=procList.map(function(o){return {oid:o.oid,biz:o.biz,prod:o.prod,by:o.by};}),b=S.biz;
   $("procMsg").textContent="Sending...";
-  procApi("request",{orders:os,feeLimit:fee}).then(function(j){
-    if(!j||!j.ok){$("procMsg").textContent="Could not send: "+((j&&j.error)||"unknown error");return;}
-    procReq=j.req;procRes=j.res||{};procHide=0;procShow();window.scrollTo(0,0);procStop();procTimer=setInterval(procPoll,10000);setTimeout(procPoll,3000);
-  }).catch(function(){$("procMsg").textContent="Could not reach the email link. Check your internet.";});
+  procApi("request",{orders:os,feeLimit:0}).then(function(j){
+    if(!j||!j.ok){if($("procMsg"))$("procMsg").textContent="Could not send: "+((j&&j.error)||"unknown error");return;}
+    procHide[b]=0;procSeen[b]=1;procTake(j);$("procBox").innerHTML="";S.pick={};renderOrders();window.scrollTo(0,0);setTimeout(procPoll,3000);
+  }).catch(function(){if($("procMsg"))$("procMsg").textContent="Could not reach the email link. Check your internet.";});
 }
-var procHide=0;
 function procReset(){$("procBox").innerHTML="";S.pick=pendingOrders().length?{}:null;renderOrders();}
+$("procPan").addEventListener("click",function(e){
+  var a=e.target.dataset.p,l=procMine(),open=l.filter(procOpen);if(!a)return;
+  var stop=function(){return procApi("cancel",{biz:S.biz}).then(function(j){if(j&&j.req){procTake(j);renderOrders();}});};
+  if(a==="close"){procHide[S.biz]=procKey(l);procShow();}
+  else if(a==="selfbook"){var os=open.map(function(q){return S.orders.filter(function(z){return z.oid===q.oid;})[0];}).filter(Boolean);procHide[S.biz]=procKey(l);stop().catch(function(){});S.pick=null;procManual(os);renderOrders();}
+  else if(a==="cancelreq"){
+    if(!window.confirm("Cancel "+(open.length>1?"these "+open.length+" orders":"this order")+" of "+BIZ[S.biz]+"?"+(open.some(function(o){return o.c;})?" The PC has already started, so some may still get booked.":"")))return;
+    stop().catch(function(){window.alert("Could not reach the script. Check your internet.");});
+  }
+});
 $("procBox").addEventListener("click",function(e){
   var a=e.target.dataset.p;if(!a)return;
-  if(a==="close"){if(procReq)procHide=procReq.ts;procStop();procReset();}
+  if(a==="close"){procReset();}
   else if(a==="mbk"){if(window.confirm("Mark "+(procList.length>1?"these "+procList.length+" orders":"this order")+" as already booked on Amazon? They will not be sent for booking."))markBooked(procList);}
   else if(a==="back"){if(!S.pick){S.pick={};procList.forEach(function(o){S.pick[o.id]=true;});}$("procBox").innerHTML="";renderOrders();}
   else if(a==="send"){S.pick=null;renderOrders();procSend();}
@@ -761,8 +785,6 @@ $("procBox").addEventListener("click",function(e){
   else if(a==="picksall"){pendingOrders().forEach(function(o){if(!S.sus[o.oid])S.pick[o.id]=true;});renderOrders();}
   else if(a==="pickcancel"){procReset();}
   else if(a==="picksend"){var l=pendingOrders().filter(function(o){return S.pick&&S.pick[o.id];});if(l.length){procAsk(l);}}
-  else if(a==="selfbook"){var l=(procReq?procReq.orders:[]).map(function(q){return S.orders.filter(function(z){return z.oid===q.oid;})[0];}).filter(Boolean);procApi("cancel").catch(function(){});procStop();procManual(l);}
-  else if(a==="cancelreq"){procApi("cancel").then(function(j){if(j&&j.req){procReq=j.req;procShow();}procStop();}).catch(function(){});}
 });
 S.docs=(function(){try{return JSON.parse(localStorage.getItem("vv-docs"))||[];}catch(e){return [];}})();
 function setDocs(d){S.docs=d||[];try{localStorage.setItem("vv-docs",JSON.stringify(S.docs));}catch(e){}}
@@ -901,7 +923,7 @@ function cmHtml(cmp,td,none,opn,emp){
   return h;
 }
 function renderOrders(){
-  S.pfm=null;
+  S.pfm=null;S.prc=procMap();
   var l=S.orders.filter(bz),td=today(),tm=tomorrow();
   var pend=l.filter(function(o){return o.st===0&&!S.cxl[o.oid];});
   var sched=l.filter(function(o){return o.st===1&&!S.cxl[o.oid];});
@@ -921,7 +943,7 @@ function renderOrders(){
   $("cxAlert").innerHTML=al.map(function(o){return '<div class="panel" style="border-left:6px solid var(--bad,#c0392b);margin-bottom:10px"><b class="bad">\u26d4 Cancelled after booking</b><div class="meta">'+esc(o.prod||"Order")+' &nbsp; '+esc(o.oid)+'</div><p style="margin:6px 0">Do not hand this parcel to the courier. Cancel the pickup on Amazon if it is still booked.</p><div class="acts"><button type="button" class="btn" data-cxa="'+esc(o.oid)+'">Got it</button></div></div>';}).join("");
   var set=function(k,t){var b=document.querySelector('#oSub [data-s="'+k+'"] .n');if(b)b.textContent=t;};
   set("new",pend.length);set("sch",sched.length);set("pk",pk.length);set("cm",cmp.length);
-  newBar();nmFit($("oWrap"));
+  newBar();procShow();nmFit($("oWrap"));
 }
 $("oWrap").addEventListener("change",function(e){
   var c0=e.target.closest(".task");
@@ -1358,7 +1380,7 @@ function fetchReturns(quiet){
     S.orders=S.orders.filter(function(o){return (!oldO[o.oid]&&(o.by||"9")>=OCUT)&&(hasDoc(o)||(!(j.orders||[]).length||srcO[o.oid]));});
     if(addedO||S.orders.length!==n0)sv("vv-orders",S.orders);
     mergeRes(j.res);mergeCxl(j.cxl);
-    if(j.req&&(j.req.status==="waiting"||j.req.status==="working")&&!procTimer&&!(S.pick&&pickN())&&!$("procBox").querySelector("[data-ask]")&&procHide!==j.req.ts){S.pick=null;procReq=j.req;procRes=j.res||{};procShow();procTimer=setInterval(procPoll,10000);}
+    if(j.req)procTake(j);
     (j.otps||[]).forEach(function(o){
       if(o.date!==td)return;
       var b2=o.biz==="vb"?"vb":"janta",p2=S.pks[b2];
@@ -1395,7 +1417,7 @@ function offlineSync(){
 
 $("gmFetch").addEventListener("click",function(){fetchReturns();});
 document.addEventListener("visibilitychange",function(){if(!document.hidden)fetchReturns(true);});
-setInterval(function(){if(!document.hidden&&!(S.pick&&pickN())&&!procTimer)fetchReturns(true);},180000);
+setInterval(function(){if(!document.hidden&&!(S.pick&&pickN()))fetchReturns(true);},180000);
 
 /* ---- order log (invoice + history) from the Drive sheets ---- */
 var olOpen=false,olQ="";
@@ -2131,9 +2153,9 @@ function oSet(v){
   document.querySelectorAll("#oSub .stab").forEach(function(b){b.setAttribute("aria-pressed",b.dataset.s===v?"true":"false");});
   ["new","sch","pk","cm"].forEach(function(k){$("op-"+k).hidden=(k!==v);});
   if(v==="new"){
-    if(procTimer&&procReq)procShow();else procReset();
+    procReset();
   }else{
-    if(S.pick){S.pick=null;if(!procTimer)$("procBox").innerHTML="";}
+    S.pick=null;$("procBox").innerHTML="";
   }
   renderOrders();
   if(v==="sch")prtEnter();else $("prtBox").innerHTML="";
