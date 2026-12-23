@@ -264,6 +264,7 @@ main{padding:12px 14px calc(var(--nav) + 28px)}
       <div id="pList"></div>
     </div>
     <div id="op-sch" hidden>
+      <div id="wAlert"></div>
       <div id="sList"></div>
       <div id="prtBox"></div>
     </div>
@@ -400,6 +401,8 @@ function renderHome(){
   if(t.length)h+='<button type="button" class="hal'+(cl.bad?" r":"")+'" data-go="orders" data-sub="new" data-gb="'+(j.td.length?"janta":"vb")+'"><span>'+t.length+' order'+(t.length>1?"s":"")+' to book today, '+cl.t+'</span>\u203a</button>';
   var cx=S.orders.filter(function(o){return o.st>=1&&o.st<3&&S.cxl[o.oid]&&!CXA[o.oid];});
   if(cx.length)h+='<button type="button" class="hal r" data-go="orders" data-sub="sch" data-gb="'+(cx[0].biz==="vb"?"vb":"janta")+'"><span>'+cx.length+' order'+(cx.length>1?"s":"")+' cancelled after booking. Do not ship.</span>\u203a</button>';
+  var wj=latePick("janta").length,wv=latePick("vb").length;
+  if(wj+wv)h+='<button type="button" class="hal r" data-go="orders" data-sub="sch" data-gb="'+(wj?"janta":"vb")+'"><span>'+(wj+wv)+' order'+(wj+wv>1?"s":"")+' not picked up yet: '+(wj?"Janta "+wj:"")+(wj&&wv?", ":"")+(wv?"VB "+wv:"")+'</span>\u203a</button>';
   var open=S.tasks.filter(function(x){return !x.done;}),tl=open.filter(function(x){return x.due<td;}).length,tt=open.filter(function(x){return x.due===td;}).length;
   var box=function(ti,a,b,go,sub,ex){
     var fb=function(n,k,nm,c){return '<button type="button" class="'+(n?c:"z")+'" data-go="'+go+'" data-sub="'+sub+'" data-gb="'+k+'">'+nm+" "+n+'</button>';};
@@ -618,6 +621,21 @@ document.addEventListener("click",function(e){
 function oRow(l,v){return '<div><dt>'+l+'</dt><dd>'+v+'</dd></div>';}
 /* profit of each order, worked out once for every redraw */
 function pfOf(oid){if(!S.pfm){S.pfm={};try{mRows().forEach(function(x){S.pfm[x.oid]=x;});}catch(e){}}return S.pfm[oid];}
+/* ---- orders whose pickup day is over and that are still waiting (today's count from 6 PM) ---- */
+var MN3=["jan","feb","mar","apr","may","jun","jul","aug","sep","oct","nov","dec"];
+function slotDay(t,near){
+  var r="(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*",x=String(t||""),m=x.match(new RegExp("\\b(\\d{1,2})(?:st|nd|rd|th)?\\s+"+r,"i")),d,k;
+  if(m){d=m[1];k=m[2];}else{m=x.match(new RegExp(r+"\\s+(\\d{1,2})(?:st|nd|rd|th)?\\b","i"));if(!m)return "";d=m[2];k=m[1];}
+  k=MN3.indexOf(k.toLowerCase())+1;var y=x.match(/\b(20\d\d)\b/),n=String(near||"").split("-").map(Number);
+  if(!y&&!n[0])return "";
+  y=y?Number(y[1]):n[0]+(n[1]===12&&k===1?1:n[1]===1&&k===12?-1:0);
+  return y+"-"+pad(k)+"-"+pad(Number(d));
+}
+function pickDue(o){var s=slotDay(o.slot,o.by);return s&&(!o.by||s<o.by)?s:o.by||"";}
+function latePick(b){
+  var td=today(),pm=new Date().getHours()>=18;
+  return S.orders.filter(function(o){var d;return o.st===1&&(b?(o.biz==="vb"?"vb":"janta")===b:true)&&!S.cxl[o.oid]&&(d=pickDue(o))&&(d<td||(pm&&d===td));}).sort(function(a,b){return pickDue(a)<pickDue(b)?-1:1;});
+}
 function pendingOrders(){var pr=procMap();return S.orders.filter(function(o){return bz(o)&&o.st===0&&!S.cxl[o.oid]&&!pr[o.oid];}).sort(function(a,b){return a.by<b.by?-1:1;});}
 var procList=[];
 function procAsk(list){
@@ -816,7 +834,7 @@ function prtPanel(msg,links){
   if(L.length){
     h+='<div class="acts" style="width:100%;align-items:center"><b>'+n+' selected</b><button type="button" class="btn" data-pr="all">Select all</button><button type="button" class="btn" data-pr="none">Clear</button></div>';
     var dis=n?"":" disabled";
-    h+='<button type="button" class="btn nx" data-pr="lbl"'+dis+'>Print label</button><button type="button" class="btn nx" data-pr="rec"'+dis+'>Print record</button><button type="button" class="btn nx" data-pr="stk"'+dis+'>Print stickers</button>';
+    h+='<button type="button" class="btn nx" data-pr="rec"'+dis+'>Print record</button><button type="button" class="btn nx" data-pr="stk"'+dis+'>Print stickers</button>';
   }
   $("prtBox").innerHTML=h?'<div class="fbar">'+h+'</div>':"";
 }
@@ -855,15 +873,6 @@ function prtBuild(list,mode){
             pg.drawLine({start:{x:585,y:421},end:{x:10,y:421},thickness:0.5,color:P.rgb(0.6,0.6,0.6),dashArray:[4,3]});
           });
         });
-      }else if(mode==="lbl"){
-        var pg0=null,m0=22,cw0=297.5-2*m0,sc0=cw0/595,ch0=842*sc0;
-        srcs.forEach(function(src,i){
-          chain=chain.then(function(){return out.embedPdf(src,[0]);}).then(function(e){
-            if(i%4===0)pg0=out.addPage([595,842]);
-            var k=i%4,col=k%2,row=Math.floor(k/2);
-            pg0.drawPage(e[0],{x:col*297.5+m0,y:(row===0?421:0)+(421-ch0)/2,width:cw0,height:ch0});
-          });
-        });
       }else{
         var pg=null;
         srcs.forEach(function(src,i){
@@ -885,11 +894,11 @@ $("prtBox").addEventListener("click",function(e){
   if(a==="all"){printable().forEach(function(o){prtSel[o.id]=true;});renderOrders();prtPanel("");return;}
   if(a==="none"){prtSel={};renderOrders();prtPanel("");return;}
   var list=printable().filter(function(o){return prtSel[o.id];});if(!list.length)return;
-  var mode=a==="rec"?"rec":a==="lbl"?"lbl":"stk",nm=(mode==="rec"?"Record-":mode==="lbl"?"Labels-":"Stickers-")+today()+".pdf";
+  var mode=a==="rec"?"rec":"stk",nm=(mode==="rec"?"Record-":"Stickers-")+today()+".pdf";
   prtPanel("Preparing "+list.length+" order"+(list.length>1?"s":"")+"...");
   prtBuild(list,mode).then(function(bytes){
     var u=URL.createObjectURL(new Blob([bytes],{type:"application/pdf"}));prtUrls.push(u);
-    list.forEach(function(o){if(mode==="rec")o.prtR=true;else if(mode==="stk")o.prtS=true;o.prt=!!(o.prtR&&o.prtS);});sv("vv-orders",S.orders);renderOrders();
+    list.forEach(function(o){if(mode==="rec")o.prtR=true;else o.prtS=true;o.prt=!!(o.prtR&&o.prtS);});sv("vv-orders",S.orders);renderOrders();
     prtPanel("Ready. Tap Share / Print and choose Print, or Save PDF.",pdfActs(u,nm,bytes)+' <button type="button" class="btn" data-pr="close">Close</button>');
   }).catch(function(err){prtPanel('<span class="bad">'+esc(err.message||String(err))+'</span>');});
 });
@@ -937,6 +946,8 @@ function renderOrders(){
   $("pList").innerHTML=pend.length?dateGroups(pend,by,oCard,"o",true,lab,opn):emp("Nothing waiting for a pickup. Every order has a pickup scheduled.");
   oCtx="o";
   $("sList").innerHTML=sched.length?dateGroups(sched,by,oCard,"os",false,lab,opn):emp("No booked orders waiting for pickup.");
+  var wl=latePick(S.biz==="all"?"":S.biz),wt=wl.filter(function(o){return pickDue(o)===td;}).length,wo=wl.length-wt;
+  $("wAlert").innerHTML=wl.length?'<div class="panel" style="border-left:6px solid var(--bad,#c0392b);margin-bottom:10px"><b class="bad">'+wl.length+' order'+(wl.length>1?"s":"")+' not picked up yet</b><div class="meta">'+[wt?wt+" for today":"",wo?wo+" from earlier days":""].filter(Boolean).join(", ")+'</div><p style="margin:6px 0">'+wl.slice(0,8).map(function(o){return "<b>"+esc(o.oid)+"</b> ("+nice(pickDue(o))+")";}).join("<br>")+(wl.length>8?"<br>and "+(wl.length-8)+" more":"")+'</p><p class="meta" style="margin:0">Call the courier. If it already took a parcel, tick Picked up by courier on that order.</p></div>':"";
   $("kList").innerHTML='<p class="meta" style="margin:0 0 8px">Waiting to hand over</p>'+(pk.length?dateGroups(pk,by,oCard,"ok",true,none,opn):emp("Nothing picked up and waiting to be handed over."));
   $("cList").innerHTML=cmHtml(cmp,td,none,opn,emp);
   var al=S.orders.filter(function(o){return o.st>=1&&o.st<3&&S.cxl[o.oid]&&!CXA[o.oid];});
