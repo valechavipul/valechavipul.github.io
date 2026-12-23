@@ -1361,7 +1361,7 @@ function fetchReturns(quiet){
     if(!j||!j.ok){gmSay(j&&/too many times|quota/i.test(j.error||"")?"Google\u2019s email limit for today is used up. It comes back by itself within a day. Showing orders from the Drive sheets.":"Could not read new email now ("+((j&&j.error)||"unknown error")+"). Showing orders from the Drive sheets.");offlineSync();return;}
     sySave(j);
     var added=0,td=today();
-    var rn=S.returns.length;S.returns=S.returns.filter(function(r){return r.track||!/^\s*<?https?:/.test(r.prod||"");});if(S.returns.length!==rn)sv("vv-returns",S.returns);
+    var rn=S.returns.length;S.returns=S.returns.filter(function(r){return r.recv||!/^\s*<?https?:/.test(r.prod||"")||(r.track&&!/^SPC-/.test(r.reason||""));});if(S.returns.length!==rn)sv("vv-returns",S.returns);
     (j.items||[]).forEach(function(it){
       var biz=it.biz==="vb"?"vb":"janta";
       if(!it.track&&/^\s*<?https?:/.test(it.prod||""))return;
@@ -1434,10 +1434,10 @@ setInterval(function(){if(!document.hidden&&!(S.pick&&pickN()))fetchReturns(true
 var olOpen=false,olQ="";
 function olRows(){try{return JSON.parse(localStorage.getItem("vv-olog")||"[]");}catch(e){return [];}}
 function olApply(){
-  var rows=olRows(),m={};rows.forEach(function(r){var bk=/scheduled|handed|deliver/i.test(String(r[7]||""))&&!/^to schedule/i.test(String(r[7]||""));if(r[8]||r[9]||bk)m[r[0]]={inv:r[8],awb:r[9],s:String(r[7]||""),bk:bk};});
+  var rows=olRows(),m={};rows.forEach(function(r){var bk=/scheduled|handed|deliver|return/i.test(String(r[7]||""))&&!/^to schedule/i.test(String(r[7]||""));if(r[8]||r[9]||bk)m[r[0]]={inv:r[8],awb:r[9],s:String(r[7]||""),bk:bk};});
   var ch=false;
   S.returns.forEach(function(r){var x=m[r.oid];if(x&&x.inv&&!r.inv){r.inv=x.inv;ch=true;}});
-  var co=false;S.orders.forEach(function(o){var x=m[o.oid];if(!x)return;if(x.inv&&!o.inv){o.inv=x.inv;co=true;}if(x.awb&&!o.awb){o.awb=x.awb;co=true;}if(o.st===0&&(x.awb||x.bk)){o.st=/handed/i.test(x.s)?2:/deliver/i.test(x.s)?3:1;co=true;}});
+  var co=false;S.orders.forEach(function(o){var x=m[o.oid];if(!x)return;if(x.inv&&!o.inv){o.inv=x.inv;co=true;}if(x.awb&&!o.awb){o.awb=x.awb;co=true;}if(o.st===0&&(x.awb||x.bk)){o.st=/handed/i.test(x.s)?2:/deliver|return/i.test(x.s)?3:1;co=true;}});
   if(ch)sv("vv-returns",S.returns);if(co)sv("vv-orders",S.orders);
   if(ch||co)render();
 }
@@ -1475,13 +1475,13 @@ function mnum(v){var n=parseFloat(String(v==null?"":v).replace(/[^0-9.]/g,""));r
 function pk2(p){return "P:"+pkey(p);}
 function mRows(){
   var m={},p2s={};
-  olRows().forEach(function(r){m[r[0]]={oid:r[0],biz:r[1]==="vb"?"vb":"janta",od:/^\d{4}-/.test(r[2])?r[2]:r[3],prod:r[4]||"",qty:mnum(r[5])||1,price:mnum(r[6]),cx:/cancel/i.test(r[7]||""),sku:r[15]||"",fee:mnum(r[16]),af:mnum(r[17]),rf:mnum(r[18]),rb:mnum(r[19]),sd:r[20]||""};});
+  olRows().forEach(function(r){m[r[0]]={oid:r[0],biz:r[1]==="vb"?"vb":"janta",od:/^\d{4}-/.test(r[2])?r[2]:r[3],prod:r[4]||"",qty:mnum(r[5])||1,price:mnum(r[6]),cx:/cancel/i.test(r[7]||""),rs:/return/i.test(r[7]||""),sku:r[15]||"",fee:mnum(r[16]),af:mnum(r[17]),rf:mnum(r[18]),rb:mnum(r[19]),sd:r[20]||""};});
   S.orders.forEach(function(o){var x=m[o.oid]||(m[o.oid]={oid:o.oid,biz:o.biz,od:o.od||o.by,prod:o.prod||"",qty:Number(o.qty)||1,price:0,sku:"",fee:0,af:0,rf:0,rb:0,sd:""});if(mnum(o.price))x.price=mnum(o.price);if(mnum(o.fee)&&!x.sd)x.fee=mnum(o.fee);if(o.sku)x.sku=o.sku;x.cx=!!(x.cx||S.cxl[o.oid]);});
   var l=Object.keys(m).map(function(k){return m[k];}),ret={},c=costs();
   S.returns.forEach(function(r){ret[r.oid]=1;});
   l.forEach(function(x){if(x.sku)p2s[pk2(x.prod)]=x.sku;});
   l.forEach(function(x){
-    x.key=x.sku||p2s[pk2(x.prod)]||pk2(x.prod);x.rt=!!ret[x.oid]||x.rf>0;x.left=x.sd?x.price-x.rf-x.fee/1.18-x.af+x.rb:0;x.cost=(c[x.key]||c[pk2(x.prod)]||0)*x.qty;
+    x.key=x.sku||p2s[pk2(x.prod)]||pk2(x.prod);x.rt=!!ret[x.oid]||x.rs===true||x.rf>0;x.left=x.sd?x.price-x.rf-x.fee/1.18-x.af+x.rb:0;x.cost=(c[x.key]||c[pk2(x.prod)]||0)*x.qty;
     x.done=!x.cx&&!x.rt&&x.price>0&&x.cost>0&&(x.fee>0||!!x.sd);x.profit=x.done?x.price-x.fee/1.18-x.af-x.cost:0;
   });
   return l;
