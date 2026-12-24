@@ -136,7 +136,7 @@ details summary{cursor:pointer;font-weight:800;margin:22px 0 8px}
 :root[data-theme="dark"][data-view="orders"][data-biz="vb"],:root[data-theme="dark"][data-view="returns"][data-biz="vb"]{--bg:#241b10}
 main{padding:12px 14px calc(var(--nav) + 28px)}
 .hd{display:flex;align-items:flex-start;gap:4px;margin:0 0 12px}.hd>div{flex:1;min-width:0}.hd h1{font-size:1.35rem;line-height:1.2}.hd p{margin:2px 0 0;color:var(--mute);font-size:.82rem}
-.ib{border:0;background:transparent;color:var(--mute);width:38px;height:42px;border-radius:10px;padding:0;display:flex;align-items:center;justify-content:center;cursor:pointer;flex:none}.ib svg,.nv svg,.chev{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.ib svg{width:22px;height:22px}
+.ib{border:0;background:transparent;color:var(--mute);width:36px;height:42px;border-radius:10px;padding:0;display:flex;align-items:center;justify-content:center;cursor:pointer;flex:none}.ib svg,.nv svg,.chev{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.ib svg{width:22px;height:22px}
 .seg{display:flex;gap:3px;background:var(--line);border-radius:10px;padding:3px}.seg button{flex:1;min-width:0;border:0;background:transparent;color:var(--ink);font:inherit;font-size:.92rem;font-weight:600;padding:9px 4px;border-radius:8px;cursor:pointer}.seg button[aria-pressed="true"]{background:var(--ink);color:var(--bg);font-weight:800}
 #tabs{margin:0 0 10px}#tabs .tab{border:0;background:transparent;color:var(--mute);font-size:.98rem;font-weight:700;padding:9px 6px;border-radius:8px}#tabs .tab[data-b="janta"][aria-pressed="true"]{background:var(--janta);color:var(--bg);font-size:1.02rem;font-weight:800}#tabs .tab[data-b="vb"][aria-pressed="true"]{background:var(--vb);color:var(--bg);font-size:1.02rem;font-weight:800}
 #setBox{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px;margin:0 0 12px}#setBox>b{display:block;font-size:.88rem;margin:0 0 6px}#setBox .seg{margin-bottom:12px}
@@ -204,13 +204,14 @@ main{padding:12px 14px calc(var(--nav) + 28px)}
 .scOn,.scOn body{overflow:hidden}#scn{position:fixed;inset:0;z-index:95;background:var(--bg);overflow:auto;padding:0 0 calc(16px + env(safe-area-inset-bottom,0px))}.sbar{position:sticky;top:0;z-index:2;display:flex;gap:8px;align-items:center;background:var(--surface);border-bottom:1px solid var(--line);padding:calc(10px + env(safe-area-inset-top,0px)) 14px 10px}.sbar b{flex:1;font-size:1.05rem}
 .cam{position:relative;background:#000;height:38vh;min-height:200px;overflow:hidden}.cam video{width:100%;height:100%;object-fit:cover;display:block}.aim{position:absolute;left:7%;right:7%;top:24%;bottom:24%;border:3px solid #fff;border-radius:12px;box-shadow:0 0 0 999px rgba(0,0,0,.28);pointer-events:none}#scCam{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);margin:0;padding:0 34px;text-align:center;color:#fff;font-weight:700}
 #scRes,#scCnt,#scF,.sdone{margin:12px 14px 0}.sr{border:2px solid var(--line);border-radius:12px;background:var(--surface);padding:12px 14px;overflow-wrap:anywhere}.sr b{display:block;font-size:1.2rem}.sr span{display:block;margin-top:4px}.sr .skx{display:inline;margin:0}.sr .btn{margin-top:10px}.sr.g{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 16%,var(--surface))}.sr.a{border-color:#d9a200;background:color-mix(in srgb,#d9a200 16%,var(--surface))}.sr.r{border-color:var(--danger);background:var(--danger);color:#fff}.sr.r .skx{color:#fff}
-#scCnt{font-size:1.02rem}#scCnt b{font-size:1.3rem}#scF{display:flex;gap:8px;border:0;padding:0;background:none}#scF input{flex:1;min-width:0}.sl{border:1px solid var(--line);border-radius:10px;background:var(--surface);padding:10px 12px;margin:0 0 8px;font-size:.92rem;overflow-wrap:anywhere}
+#scCnt{font-size:1.02rem}#scCnt b{font-size:1.3rem}#scF{display:flex;gap:8px;border:0;padding:0;background:none}#scF input{flex:1;min-width:0}.fdc{border:1px solid var(--line);border-radius:12px;background:var(--surface);padding:12px 14px;margin:10px 0 0}.fdc .odl:first-child{margin-top:0}.fdc h3{margin:0 0 2px;font-size:1rem}.fdt{display:flex;gap:12px;align-items:center}.fdt .oimg{float:none;margin:0;width:64px;height:64px;flex:none}.fdt .fdn{flex:1;min-width:0}.fdn{font-weight:800;font-size:1.05rem;line-height:1.3;overflow-wrap:anywhere}.fdw{border-radius:8px;margin:10px 0 0;padding:8px 12px;font-weight:700}.fda{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 0}.fda .btn{flex:1 1 40%;min-height:46px}.sr+.fdl{margin-top:10px}.fdl{display:block;width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer}.fdhl{outline:3px solid var(--steel);outline-offset:2px}
+.sl{border:1px solid var(--line);border-radius:10px;background:var(--surface);padding:10px 12px;margin:0 0 8px;font-size:.92rem;overflow-wrap:anywhere}
 </style>
 </head>
 <body>
 <main>
 <header class="hd"><div><h1 id="vt">Home</h1><p><span id="date"></span> <span id="upd"></span></p></div>
-<button class="ib" id="hAsk" type="button" aria-label="Ask"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg></button><button class="ib" id="hRef" type="button" aria-label="Refresh"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 6.3M20 4v7h-7"/></svg></button><button class="ib" id="hSet" type="button" aria-label="Text size and dark mode" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg></button></header>
+<button class="ib" id="hScan" type="button" aria-label="Scan a label to find an order"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8V5a1 1 0 0 1 1-1h3M17 4h3a1 1 0 0 1 1 1v3M21 16v3a1 1 0 0 1-1 1h-3M7 20H4a1 1 0 0 1-1-1v-3M7 8v8M10.5 8v8M13.5 8v8M17 8v8"/></svg></button><button class="ib" id="hAsk" type="button" aria-label="Ask"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg></button><button class="ib" id="hRef" type="button" aria-label="Refresh"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 6.3M20 4v7h-7"/></svg></button><button class="ib" id="hSet" type="button" aria-label="Text size and dark mode" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg></button></header>
 <section id="setBox" hidden><b>Text size</b><div class="seg" data-lk="vv-size"><button type="button" data-lv="">Normal</button><button type="button" data-lv="big">Big</button><button type="button" data-lv="xl">Extra big</button></div>
 <b>Colours</b><div class="seg" data-lk="vv-theme" style="margin:0"><button type="button" data-lv="">Same as phone</button><button type="button" data-lv="light">Light</button><button type="button" data-lv="dark">Dark</button></div>
 <b style="margin-top:14px">Backup in your Drive</b><p class="meta" id="bkMsg" style="margin:0 0 8px"></p><div class="acts" style="margin:0"><button type="button" class="btn" id="bkNow">Back up now</button><button type="button" class="btn" id="bkList">Load a backup</button></div><div id="bkOut"></div></section>
@@ -513,6 +514,7 @@ document.getElementById("setBox").addEventListener("click",function(e){
   lookApply();lookMark();
 });
 document.getElementById("hSet").addEventListener("click",function(){var b=document.getElementById("setBox");b.hidden=!b.hidden;this.setAttribute("aria-expanded",b.hidden?"false":"true");lookMark();bkSay();window.scrollTo(0,0);});
+document.getElementById("hScan").addEventListener("click",function(){scOpen("find");});
 document.getElementById("hAsk").addEventListener("click",function(){document.querySelector('.vtab[data-v="ask"]').click();});
 document.getElementById("hRef").addEventListener("click",function(){if(document.documentElement.getAttribute("data-view")==="hisaab"&&!H.f&&!H.pf)hisLoad();fetchReturns();olFetch();if(document.documentElement.getAttribute("data-view")==="stock")stkFetch();});
 if(window.matchMedia){var mqd=matchMedia("(prefers-color-scheme:dark)");if(mqd.addEventListener)mqd.addEventListener("change",lookApply);}
@@ -1381,14 +1383,14 @@ function scBeep(k){
 function scOpen(mode){
   if(SC)return;
   var td=today(),lg={};olRows().forEach(function(r){if(r[9])lg[scN(r[9])]=r;lg[scN(r[0])]=r;});
-  SC={m:mode,lg:lg,exp:[],did:{},n:0,un:{},last:{},all:false};
+  var fd=mode==="find";SC={m:mode,lg:lg,exp:[],did:{},n:0,un:{},last:{},all:false,ask:{}};if(fd)FD={};
   if(mode==="out"){
     var w=S.orders.filter(function(o){return bz(o)&&o.st===1&&!S.cxl[o.oid];});
     SC.exp=w.filter(function(o){var d=pickDue(o);return !d||d<=td;});if(!SC.exp.length){SC.exp=w;SC.all=true;}
-  }else SC.exp=S.returns.filter(function(r){return bz(r)&&!r.recv&&r.st<3&&(S.pk.ids||[]).indexOf(r.oid)>-1;});
+  }else if(!fd)SC.exp=S.returns.filter(function(r){return bz(r)&&!r.recv&&r.st<3&&(S.pk.ids||[]).indexOf(r.oid)>-1;});
   SC.exp=SC.exp.map(function(x){return x.id;});
-  var v=document.createElement("div");v.id="scn";v.setAttribute("role","dialog");v.setAttribute("aria-label","Scan parcels");
-  v.innerHTML='<div class="sbar"><b>'+(mode==="out"?"Scan parcels going out":"Scan returns received")+'</b><button type="button" class="btn" data-s="torch" hidden>Light</button><button type="button" class="btn nx" data-s="done">Done</button></div><div id="scMain"><div class="cam"><video playsinline muted autoplay></video><i class="aim"></i><p id="scCam">Starting the camera...</p></div><div id="scRes" aria-live="assertive"><div class="sr">Hold the big barcode inside the box.</div></div><div id="scCnt"></div><form id="scF"><input id="scT" type="text" inputmode="numeric" autocomplete="off" placeholder="Or type the last 4 digits" aria-label="Last 4 digits of the tracking number"><button type="submit" class="btn">OK</button></form></div>';
+  var v=document.createElement("div");v.id="scn";v.setAttribute("role","dialog");v.setAttribute("aria-label",fd?"Find an order":"Scan parcels");
+  v.innerHTML='<div class="sbar"><b>'+(fd?"Find an order":mode==="out"?"Scan parcels going out":"Scan returns received")+'</b><button type="button" class="btn" data-s="torch" hidden>Light</button>'+(fd?'<button type="button" class="btn nx" data-s="again" hidden>Scan next</button><button type="button" class="btn" data-s="close">Close</button>':'<button type="button" class="btn nx" data-s="done">Done</button>')+'</div><div id="scMain"><div class="cam"><video playsinline muted autoplay></video><i class="aim"></i><p id="scCam">Starting the camera...</p></div><div id="scRes" aria-live="assertive"><div class="sr">Hold the big barcode inside the box.'+(fd?" This only shows the details, it does not mark anything.":"")+'</div></div><div id="scCnt"></div><form id="scF"><input id="scT" type="text" inputmode="numeric" autocomplete="off" placeholder="'+(fd?"Or type last 4 digits or bill no.":"Or type the last 4 digits")+'" aria-label="'+(fd?"Last 4 digits of the tracking or order number, or the bill number":"Last 4 digits of the tracking number")+'"><button type="submit" class="btn">OK</button></form></div>';
   document.body.appendChild(v);document.documentElement.classList.add("scOn");
   v.addEventListener("click",scTap);$("scF").addEventListener("submit",function(e){e.preventDefault();var t=scN($("scT").value);$("scT").value="";if(t)scType(t);});
   scCnt();scBeepReady();scCam();
@@ -1397,6 +1399,7 @@ function scBeepReady(){try{scAud=scAud||new (window.AudioContext||window.webkitA
 function scGet(id){return (SC.m==="out"?S.orders:S.returns).filter(function(x){return x.id===id;})[0];}
 function scOk(x){return SC.m==="out"?x.st>=2:!!x.recv;}
 function scCnt(){
+  if(SC.m==="find")return;
   var e=SC.exp.map(scGet).filter(Boolean),d=e.filter(scOk).length,x=SC.n-Object.keys(SC.did).filter(function(c){return SC.did[c]&&SC.exp.indexOf(SC.did[c])>-1;}).length;
   $("scCnt").innerHTML=e.length?'<b>'+d+' of '+e.length+'</b> '+(SC.m==="out"?(SC.all?"waiting parcels given":"parcels for today given"):"expected parcels received")+(x>0?', and '+x+' other'+(x>1?"s":""):""):'<b>'+SC.n+'</b> scanned';
 }
@@ -1407,8 +1410,15 @@ function scSay(k,t,s,un,ad){
 function scLine(x){return nmHtml(x)+'<br>'+esc(x.oid);}
 function scFirm(b){return S.biz!=="all"&&b!==S.biz?(b==="vb"?"VB order. ":"Janta order. "):"";}
 function scSave(k){sv(k==="o"?"vv-orders":"vv-returns",k==="o"?S.orders:S.returns);setTimeout(render,30);}
+/* mark one parcel. Each gives back the undo. */
+function scGive(o){
+  var p={st:o.st,hd:o.hdAt,bk:o.bkAt};o.st=2;o.hdAt=Date.now();if(!o.bkAt)o.bkAt=Date.now();delete prtSel[o.id];scSave("o");
+  return function(){o.st=p.st;if(p.hd)o.hdAt=p.hd;else delete o.hdAt;if(!p.bk)delete o.bkAt;o.ud=Date.now();scSave("o");};
+}
+function scTake(r){r.recv=true;pkTap(r,true);scSave("r");return function(){r.recv=false;delete r.rcAt;pkTap(r,false);scSave("r");};}
 /* what one barcode means. Returns false when the number is not known here. */
 function scDo(c){
+  if(SC.m==="find"){var fl=fdFind(c);if(!fl.length)return false;scBeep("g");fdShow(fl[0]);return true;}
   if(SC.did[c]!==undefined){scSay("a","Already scanned",scLine(scGet(SC.did[c])||{oid:c,prod:""}));return true;}
   var o=S.orders.filter(function(x){return scN(x.awb)===c||scN(x.oid)===c;})[0],lr=SC.lg[c],oid=o?o.oid:lr?lr[0]:"";
   if(SC.m==="out"){
@@ -1420,9 +1430,8 @@ function scDo(c){
     if(S.cxl[oid]||(!o&&/cancel/i.test(lr[7]||""))){scSay("r","CANCELLED. Do not give this parcel.",scLine(o||nmLog(lr))+"<br>Keep it aside.");return true;}
     if(!o){scSay("a","Already "+esc(String(lr[7]||"given").toLowerCase()),scLine(nmLog(lr)));return true;}
     if(o.st>=2){scSay("a","Already marked as given",scLine(o));return true;}
-    var p={st:o.st,hd:o.hdAt,bk:o.bkAt},due=pickDue(o);
-    o.st=2;o.hdAt=Date.now();if(!o.bkAt)o.bkAt=Date.now();delete prtSel[o.id];SC.did[c]=o.id;SC.n++;scSave("o");
-    scSay("g","\u2713 Given to courier",scFirm(o.biz)+(due>today()?"Pickup was for "+nice(due)+". ":"")+scLine(o),function(){o.st=p.st;if(p.hd)o.hdAt=p.hd;else delete o.hdAt;if(!p.bk)delete o.bkAt;o.ud=Date.now();delete SC.did[c];SC.n--;scSave("o");});
+    var due=pickDue(o),un=scGive(o);SC.did[c]=o.id;SC.n++;
+    scSay("g","\u2713 Given to courier",scFirm(o.biz)+(due>today()?"Pickup was for "+nice(due)+". ":"")+scLine(o),function(){delete SC.did[c];SC.n--;un();});
     return true;
   }
   var l=S.returns.filter(function(x){return scN(x.track)===c||scN(x.oid)===c||(oid&&x.oid===oid);}),r=l.filter(function(x){return !x.recv;})[0]||l[0];
@@ -1438,20 +1447,21 @@ function scDo(c){
     return true;
   }
   if(r.recv){scSay("a","Already marked received",scLine(r)+(r.rcAt?"<br>On "+esc(nice(r.rcAt)):""));return true;}
-  r.recv=true;pkTap(r,true);SC.did[c]=r.id;SC.n++;scSave("r");
-  scSay("g","\u2713 Return received",scFirm(r.biz)+scLine(r)+(r.reason?"<br>Reason: "+esc(r.reason):""),function(){r.recv=false;delete r.rcAt;pkTap(r,false);delete SC.did[c];SC.n--;scSave("r");});
+  var ur=scTake(r);SC.did[c]=r.id;SC.n++;
+  scSay("g","\u2713 Return received",scFirm(r.biz)+scLine(r)+(r.reason?"<br>Reason: "+esc(r.reason):""),function(){delete SC.did[c];SC.n--;ur();});
   return true;
 }
-function scNo(c){scSay("r","Not in your list",'Number '+esc(c)+'<br>Keep this parcel aside and check it.');}
+function scNo(c){if(SC.m==="find"){fdAsk(c);return;}scSay("r","Not in your list",'Number '+esc(c)+'<br>Keep this parcel aside and check it.');}
 /* a code from the camera. The same parcel stays in view for a while, so it counts only once. */
 function scHit(t){
-  if(!SC||SC.end)return;var c=scN(t),n=Date.now();if(c.length<8||!/\d{6}/.test(c))return;
+  if(!SC||SC.end||SC.pz)return;var c=scN(t),n=Date.now();if(c.length<8||!/\d{6}/.test(c))return;
   var seen=SC.last[c];SC.last[c]=n;if(seen&&n-seen<2500&&!(SC.un[c]>0&&SC.un[c]<3))return;
   if(scDo(c)){SC.un[c]=0;return;}
   SC.un[c]=(SC.un[c]||0)+1;if(SC.un[c]>=3){SC.un[c]=3;scNo(c);}   // an unknown number must be read 3 times before it warns
 }
 function scType(t){
   scBeepReady();if(scDo(t))return;
+  if(SC.m==="find"){fdType(t);return;}
   var f=function(v){v=scN(v);return !!v&&(v.slice(-t.length)===t||v.replace(/\D/g,"").slice(-t.length)===t);},m={};
   if(t.length<4){scSay("a","Type at least 4 digits","");return;}
   if(SC.m==="out")S.orders.forEach(function(o){if(o.st===1&&(f(o.awb)||f(o.oid)))m[scN(o.awb)||scN(o.oid)]=1;});
@@ -1461,9 +1471,14 @@ function scType(t){
 }
 function scTap(e){
   var b=e.target.closest("[data-s]");if(!b)return;var a=b.dataset.s;
-  if(a==="undo"&&SC.undo){SC.undo();$("scRes").innerHTML='<div class="sr">Undone. It is not marked.</div>';SC.undo=null;scCnt();}
+  if(a==="undo"&&SC.undo&&SC.m==="find"){SC.undo();SC.undo=null;fdShow(SC.fo);}
+  else if(a==="undo"&&SC.undo){SC.undo();$("scRes").innerHTML='<div class="sr">Undone. It is not marked.</div>';SC.undo=null;scCnt();}
   else if(a==="add"&&SC.add)SC.add();
   else if(a==="torch"){SC.lt=!SC.lt;var t=SC.st&&SC.st.getVideoTracks()[0];if(t)t.applyConstraints({advanced:[{torch:SC.lt}]}).catch(function(){});b.classList.toggle("nx",SC.lt);}
+  else if(a==="again")fdAgain();
+  else if(a==="pick")fdShow(b.dataset.oid);
+  else if(a==="give"||a==="take")fdMark(a);
+  else if(a==="ord"||a==="ret")fdList(a);
   else if(a==="done")scEnd();
   else if(a==="more"){scClose();scOpen(b.dataset.m);}
   else if(a==="close")scClose();
@@ -1520,7 +1535,7 @@ function scCam(){
     }).catch(function(){if(SC===me)scMsg("The barcode reader could not start. Check the internet once, or type the last 4 digits below.");});
   }).catch(function(e){if(SC===me)scMsg(e&&(e.name==="NotAllowedError"||e.name==="SecurityError")?"The camera is blocked. Allow the camera for this app in your phone settings, or type the last 4 digits below.":"The camera could not start. Close other camera apps and try again, or type the last 4 digits below.");});
 }
-document.addEventListener("visibilitychange",function(){if(!SC||SC.end)return;if(document.hidden)scStop();else if(!SC.st){scMsg("Starting the camera...");scCam();}});
+document.addEventListener("visibilitychange",function(){if(!SC||SC.end||SC.pz)return;if(document.hidden)scStop();else if(!SC.st){scMsg("Starting the camera...");scCam();}});
 /* a hand scanner (Bluetooth or USB) types the number and presses Enter */
 document.addEventListener("keydown",function(e){
   if(!SC||SC.end||e.target.id==="scT")return;
@@ -1528,6 +1543,122 @@ document.addEventListener("keydown",function(e){
   else if(e.key.length===1){var n=Date.now();SC.kb=(n-(SC.kt||0)<300?SC.kb||"":"")+e.key;SC.kt=n;}
 });
 document.addEventListener("click",function(e){if(e.target.closest&&e.target.closest("#scGo"))scOpen("out");});
+
+/* ---- Find an order: scan any label or type digits. It only shows the details. The buttons below them mark the parcel. ---- */
+var FD={};   // what the sheets say about an order: {o: order row, r: return row}
+function fdFind(c){   // order numbers that fit this whole number
+  var l=[],add=function(id){if(id&&l.indexOf(id)<0)l.push(id);},eq=function(v){return !!v&&scN(v)===c;};
+  S.orders.forEach(function(o){if(eq(o.awb)||eq(o.oid))add(o.oid);});
+  S.returns.forEach(function(r){if(eq(r.track)||eq(r.oid))add(r.oid);});
+  if(SC.lg[c])add(SC.lg[c][0]);
+  return l;
+}
+function fdType(t){
+  SC.fo="";SC.undo=null;
+  var l=[],m={},add=function(id,w){if(id&&!m[id]){m[id]=1;l.push([id,w]);}},dg=/^\d+$/.test(t),
+    bill=function(v){var x=String(v||"").match(/(\d+)\s*$/);return dg&&t[0]!=="0"&&t.length<=6&&!!x&&Number(x[1])===Number(t);},
+    end=function(v){v=scN(v);return t.length>=4&&!!v&&(v.slice(-t.length)===t||v.replace(/\D/g,"").slice(-t.length)===t);},lg=olRows();
+  S.orders.forEach(function(o){if(bill(o.inv))add(o.oid,"Bill "+o.inv);});S.returns.forEach(function(r){if(bill(r.inv))add(r.oid,"Bill "+r.inv);});lg.forEach(function(r){if(bill(r[8]))add(r[0],"Bill "+r[8]);});
+  S.orders.forEach(function(o){if(end(o.awb))add(o.oid,"Tracking ends "+t);else if(end(o.oid))add(o.oid,"Order ends "+t);});
+  S.returns.forEach(function(r){if(end(r.track))add(r.oid,"Return tracking ends "+t);});
+  lg.forEach(function(r){if(end(r[9]))add(r[0],"Tracking ends "+t);else if(end(r[0]))add(r[0],"Order ends "+t);});
+  if(l.length===1){scBeep("g");fdShow(l[0][0]);}else if(l.length)fdPick(l);
+  else if(t.length<4)scSay("a","No bill "+esc(t),"To find by tracking or order number, type at least 4 digits.");
+  else fdAsk(t);
+}
+function fdPick(l){
+  SC.tk=(SC.tk||0)+1;scBeep("g");fdPause(true);
+  $("scRes").innerHTML='<div class="sr"><b>'+l.length+' orders fit</b><span>Tap the right one.</span></div>'+l.slice(0,15).map(function(x){var o=fdGet(x[0]);return '<button type="button" class="sl fdl" data-s="pick" data-oid="'+esc(x[0])+'"><b>'+nmHtml(o)+'</b><br>'+(o.biz==="vb"?"VB":"Janta")+", "+esc(x[1])+(o.od?", ordered "+esc(nice(o.od)):"")+'<br>'+esc(x[0])+'</button>';}).join("")+(l.length>15?'<p class="meta">Type more digits to see fewer.</p>':"");
+}
+function fdPause(on){
+  if(!SC)return;SC.pz=on?1:0;var c=$("scn").querySelector(".cam");c.hidden=!!on;c.style.display=on?"none":"";
+  $("scn").querySelector('[data-s="again"]').hidden=!on;$("scn").querySelector('[data-s="torch"]').hidden=true;if(on){scStop();$("scn").scrollTop=0;}
+}
+function fdAgain(){SC.tk=(SC.tk||0)+1;SC.last={};SC.un={};SC.ask={};SC.fo="";SC.undo=null;$("scRes").innerHTML='<div class="sr">Hold the big barcode inside the box.</div>';fdPause(false);scMsg("Starting the camera...");scCam();}
+/* not on this phone: old returns have their own tracking number, which only the sheet knows */
+function fdAsk(c){
+  if(SC.ask[c])return;SC.ask[c]=1;SC.fo="";SC.undo=null;var me=SC,tk=SC.tk=(SC.tk||0)+1;
+  scBeep("a");$("scRes").innerHTML='<div class="sr a"><b>Looking in your sheets...</b><span>Number '+esc(c)+' is not on this phone.</span></div>';
+  fdApi(c).then(function(l){
+    if(SC!==me||SC.tk!==tk)return;
+    if(l.length===1){scBeep("g");fdShow(l[0]);}else if(l.length)fdPick(l.map(function(id){return [id,"Number ends "+c];}));
+    else scSay("r","Not found",'Number '+esc(c)+'<br>It is not in the orders or returns of Janta or VB.');
+  }).catch(function(){if(SC===me)SC.ask[c]=0;if(SC===me&&SC.tk===tk){scSay("a","Not on this phone",'Number '+esc(c)+'<br>The sheets could not be read now. Check the internet and try again.');}});
+}
+function fdApi(q){
+  var c=gcfg();if(!c.url||!c.key)return Promise.reject();
+  return procApi("find",{q:q}).then(function(j){
+    if(!j||!j.ok)throw 0;var l=[],add=function(id){if(l.indexOf(id)<0)l.push(id);if(!FD[id])FD[id]={};return FD[id];};
+    (j.o||[]).forEach(function(r){add(r[0]).o=r;});(j.r||[]).forEach(function(r){add(r.oid).r=r;});l.forEach(function(id){FD[id].ok=1;});return l;
+  });
+}
+function fdGet(id){   // everything known about one order, the newest first
+  var o=S.orders.filter(function(x){return x.oid===id;})[0],z=FD[id]||{},g=z.o||SC.lg[scN(id)]||[],r=S.returns.filter(function(x){return x.oid===id;}).pop(),q=z.r||null,a=o||{},b=r||q||{};
+  return {oid:id,o:o,r:r,q:q,g:g,biz:a.biz||g[1]||b.biz||"janta",sku:a.sku||g[15]||"",prod:a.prod||g[4]||b.prod||"",qty:Number(a.qty||g[5]||b.qty)||1,price:a.price||g[6],od:String(a.od||g[2]||"").slice(0,10),by:String(a.by||g[3]||"").slice(0,10),
+    inv:a.inv||g[8]||b.inv||"",awb:a.awb||g[9]||"",st:String(g[7]||""),cx:!!S.cxl[id]||/cancel/i.test(g[7]||"")};
+}
+function fdState(x){
+  var o=x.o,r=x.r,q=x.q,s=x.st,go=o?o.st:/hand|deliver|return/i.test(s)?2:0;
+  if(x.cx)return ["r","\u26d4 Cancelled",go<2?"Do not ship this parcel.":"It had already gone out. Watch for it to come back."];
+  if(r){
+    if(r.recv)return isBad(r)?["r","Returned: "+(COPT.filter(function(c){return c[0]===r.res;})[0]||["",r.res])[1],q&&q.clr?"Claim: "+q.clr:r.filed?(r.nocl?"Not claiming.":"Claim filed."):"Claim not filed yet."]:["a",r.st===3?"Returned, all done":r.chk?"Return checked":"Return received",r.chk?"":"Not opened and checked yet."];
+    return ["a",/returned/i.test(s)?"Amazon says it came back":"Return on the way",/returned/i.test(s)?"It is not ticked as received in the app.":""];
+  }
+  if(q)return /wrong|incomplete|damaged/i.test(q.res)?["r","Returned: "+q.res,q.clr?"Claim: "+q.clr:q.filed?"Claim filed.":""]:["a",q.chk?"Return checked":q.recv?"Return received":/^returned/i.test(q.status)?"Amazon says it came back":/way/i.test(q.status)?"Return on the way":"Return: "+(q.status||"asked by the buyer"),!q.recv&&/^returned/i.test(q.status)?"It was not ticked as received.":""];
+  if(/return/i.test(s))return ["a",s,""];
+  if(/deliver/i.test(s))return ["g",s,""];
+  if(o)return o.st===0?["","New order","Pickup is not booked yet."]:o.st===1?["","Waiting for pickup",pickDue(o)?"Pickup: "+nice(pickDue(o)):""]:["g",o.st===2?"Given to courier":"Completed",""];
+  return ["",s||"Status not known",""];
+}
+function fdHtml(x,msg){
+  var o=x.o,r=x.r,q=x.q,g=x.g,S_=fdState(x),im=skuImg(x.sku)||(r?retImg(r):""),pf=pfOf(x.oid),yn=function(v){return v?"Yes":"No";},dt=function(d){d=String(d||"").slice(0,10);return /^\d{4}-\d\d-\d\d$/.test(d)?esc(nice(d)):esc(d);};
+  var row=function(l,v){return v?oRow(l,v):"";};
+  var h=(msg?'<div class="sr g"><b>'+msg+'</b><button type="button" class="btn" data-s="undo">Undo</button></div>':"")+'<div class="sr '+S_[0]+'"'+(msg?' style="margin-top:10px"':"")+'><b>'+esc(S_[1])+'</b>'+(S_[2]?'<span>'+esc(S_[2])+'</span>':"")+'</div>';
+  if(S.sus[x.oid])h+='<div class="fdw susln">\u26a0 Suspicious: '+esc(S.sus[x.oid].why||"check this order")+'</div>';
+  else if(S.rk[x.oid])h+='<div class="fdw rkln">Higher return chance: '+esc(S.rk[x.oid].w)+'</div>';
+  h+='<div class="fdc"><div class="fdt">'+(im?'<img class="oimg" alt="" src="'+esc(im)+'" onerror="this.remove()">':"")+'<div class="fdn">'+(nmHtml(x)||"Product not known")+'</div></div><dl class="odl">'+
+    oRow("Firm",x.biz==="vb"?"<b>VB</b>":"<b>Janta</b>")+oRow("Quantity",x.qty>1?'<span class="r">'+x.qty+' pieces</span>':"1")+row("Price",rs(x.price)&&"<b>"+rs(x.price)+"</b> + GST")+
+    row("Bill",x.inv&&"<b>"+esc(x.inv)+"</b>")+oRow("Order",esc(x.oid))+row("Tracking",esc(x.awb))+row("Ordered",x.od&&dt(x.od))+(o&&o.st<2?row("Ship by",x.by&&dt(x.by)):"")+(o&&o.st<2?row("Pickup",esc(o.slot||"")):"")+
+    row("Buyer",esc(g[10]||""))+row("Place",esc([g[11],g[12],g[13]].filter(Boolean).join(", ")))+(/[+,]/.test(x.sku)||nmParts(x.sku)?"":row("SKU",esc(x.sku)))+
+    row("Shipping fee",rs((o&&o.fee)||g[16]))+(pf&&pf.done&&!Number(g[18])?oRow("Profit",rs0(pf.profit)+(pf.sd?"":" before Amazon fees")):"")+'</dl></div>';
+  if(r||q||Number(g[18])>0||Number(g[19])>0){
+    var y=r||{},z=q||{},res=r&&r.res?(COPT.filter(function(c){return c[0]===r.res;})[0]||["",r.res])[1]:z.res||"",bad=r?isBad(r):/wrong|incomplete|damaged/i.test(res);
+    h+='<div class="fdc"><h3>Return</h3><dl class="odl">'+row("Reason",esc(y.reason&&y.reason!=="Other"?y.reason:z.reason||y.reason||""))+row("Return no.",esc(y.track||z.track||""))+
+      (r?oRow("Received",r.recv?dt(r.rcAt)||"Yes":'<span class="r">No</span>'):q?oRow("Received",yn(z.recv)):"")+(r?r.recv?oRow("Checked",yn(r.chk)):"":q&&z.recv?oRow("Checked",yn(z.chk)):"")+
+      row("Result",res&&(bad?'<span class="r">'+esc(res)+'</span>':esc(res)))+row("What came",esc(z.got||""))+row("Loss",rs(z.loss))+
+      (r&&bad&&!r.filed&&r.claimBy?oRow("Claim before",'<span class="r">'+dt(r.claimBy)+'</span>'):"")+row("Claim",r&&r.nocl?"Not claiming":esc(z.clr||"")||(r&&r.filed||z.filed?"Filed":""))+
+      (r&&r.recv||z.recv?oRow("Bill cancelled",(r?r.invCx:z.invCx)?"Yes":'<span class="r">No</span>'):"")+row("Buyer refund",rs(g[18])&&rs(g[18])+" + GST")+row("Amazon paid",rs(g[19])&&"<b>"+rs(g[19])+"</b>")+'</dl>'+
+      (x.wait?'<p class="meta" style="margin:8px 0 0">Reading more from your sheets...</p>':"")+'</div>';
+  }
+  var a="",az=/^\d{3}-\d{7}-\d{7}$/.test(x.oid);
+  if(o&&o.st===1&&!x.cx)a+='<button type="button" class="btn nx" data-s="give">Given to courier</button>';
+  if(r&&!r.recv&&r.st<3)a+='<button type="button" class="btn nx" data-s="take">Return received</button>';
+  if(r&&r.st<3)a+='<button type="button" class="btn" data-s="ret">Open in Returns</button>';
+  if(o)a+='<button type="button" class="btn" data-s="ord">Open in Orders</button>';
+  if(az)a+='<a class="btn" target="_blank" rel="noopener" href="https://sellercentral.amazon.in/orders-v3/order/'+encodeURIComponent(x.oid)+'">Open on Amazon</a>';
+  return h+'<div class="fda">'+a+'</div>';
+}
+function fdShow(id,msg){
+  var me=SC,x=fdGet(id);SC.fm=msg||"";SC.tk=(SC.tk||0)+1;if(!msg)SC.undo=null;if(SC.fo!==id||!SC.pz){SC.fo=id;fdPause(true);}
+  var need=(x.r||x.q||/return/i.test(x.st)||Number(x.g[18])>0||!x.g.length)&&!(FD[id]&&FD[id].ok)&&!SC.ask["#"+id];x.wait=need;
+  $("scRes").innerHTML=fdHtml(x,msg);
+  if(need){SC.ask["#"+id]=1;var f=function(){if(SC===me&&SC.fo===id){var y=$("scn").scrollTop;$("scRes").innerHTML=fdHtml(fdGet(id),SC.fm);$("scn").scrollTop=y;}};fdApi(id).then(f,f);}
+}
+function fdMark(a){
+  var x=fdGet(SC.fo);
+  if(a==="give"&&x.o&&x.o.st===1&&!x.cx){SC.undo=scGive(x.o);scBeep("g");fdShow(x.oid,"\u2713 Marked: given to courier");}
+  else if(a==="take"&&x.r&&!x.r.recv){SC.undo=scTake(x.r);x.r.rcAt=x.r.rcAt||today();scBeep("g");fdShow(x.oid,"\u2713 Marked: return received");}
+  $("scn").scrollTop=0;
+}
+function fdList(a){
+  var x=fdGet(SC.fo),k=a==="ord",o=x.o,r=x.r;scClose();
+  var t=document.querySelector('.tab[data-b="'+x.biz+'"]');if(t&&S.biz!==x.biz)t.click();
+  document.querySelector('.vtab[data-v="'+(k?"orders":"returns")+'"]').click();
+  if(k){cQ="";var ci=$("cQ");if(ci)ci.value="";oSet(S.cxl[o.oid]||o.st===3?"cm":["new","sch","pk"][o.st]);}
+  var e=k?$("oWrap").querySelector('[data-oid="'+o.id+'"]'):$("rList").querySelector('[data-rid="'+r.id+'"]');if(!e)return;
+  for(var d=e.parentElement;d;d=d.parentElement)if(d.tagName==="DETAILS")d.open=true;
+  e.scrollIntoView({block:"center"});e.classList.add("fdhl");setTimeout(function(){e.classList.remove("fdhl");},3000);
+}
 
 var phDbP=null,phUrls=[];
 function phDb(){if(phDbP)return phDbP;phDbP=new Promise(function(ok,no){var q=indexedDB.open("dd-photos",1);q.onupgradeneeded=function(){var d=q.result;var st=d.createObjectStore("p",{keyPath:"id"});st.createIndex("rid","rid");};q.onsuccess=function(){ok(q.result);};q.onerror=function(){no(q.error);};});return phDbP;}
