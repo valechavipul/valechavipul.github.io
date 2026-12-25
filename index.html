@@ -1451,7 +1451,17 @@ function scDo(c){
   scSay("g","\u2713 Return received",scFirm(r.biz)+scLine(r)+(r.reason?"<br>Reason: "+esc(r.reason):""),function(){delete SC.did[c];SC.n--;ur();});
   return true;
 }
-function scNo(c){if(SC.m==="find"){fdAsk(c);return;}scSay("r","Not in your list",'Number '+esc(c)+'<br>Keep this parcel aside and check it.');}
+function scNo(c){
+  if(SC.m==="find"){fdAsk(c);return;}
+  var me=SC,no=function(){if(SC===me&&!me.end)scSay("r","Not in your list",'Number '+esc(c)+'<br>Keep this parcel aside and check it. Try the last digits of the Order ID on the label too.');};
+  if(SC.ask[c]){if(SC.ask[c]===2)no();return;}SC.ask[c]=1;   // not on this phone: ask the sheets once
+  $("scRes").innerHTML='<div class="sr a"><b>Looking in your sheets...</b><span>Number '+esc(c)+'</span></div>';
+  fdApi(c).then(function(l){
+    if(SC!==me||me.end)return;if(l.length!==1){me.ask[c]=2;no();return;}
+    var z=FD[l[0]],o=z.o||[l[0],z.r&&z.r.biz,"","",z.r&&z.r.prod,z.r&&z.r.qty,"","",z.r&&z.r.inv,z.r&&z.r.track];
+    me.lg[c]=o;me.lg[scN(l[0])]=o;me.ask[c]=2;if(!scDo(c))no();
+  }).catch(function(){me.ask[c]=0;no();});
+}
 /* a code from the camera. The same parcel stays in view for a while, so it counts only once. */
 function scHit(t){
   if(!SC||SC.end||SC.pz)return;var c=scN(t),n=Date.now();if(c.length<8||!/\d{6}/.test(c))return;
@@ -1582,7 +1592,7 @@ function fdAsk(c){
   fdApi(c).then(function(l){
     if(SC!==me||SC.tk!==tk)return;
     if(l.length===1){scBeep("g");fdShow(l[0]);}else if(l.length)fdPick(l.map(function(id){return [id,"Number ends "+c];}));
-    else scSay("r","Not found",'Number '+esc(c)+'<br>It is not in the orders or returns of Janta or VB.');
+    else scSay("r","Not found",'Number '+esc(c)+'<br>It is not in the orders or returns of Janta or VB. Try the last digits of the Order ID on the label.');
   }).catch(function(){if(SC===me)SC.ask[c]=0;if(SC===me&&SC.tk===tk){scSay("a","Not on this phone",'Number '+esc(c)+'<br>The sheets could not be read now. Check the internet and try again.');}});
 }
 function fdApi(q){
@@ -1599,7 +1609,7 @@ function fdGet(id){   // everything known about one order, the newest first
 }
 function fdState(x){
   var o=x.o,r=x.r,q=x.q,s=x.st,go=o?o.st:/hand|deliver|return/i.test(s)?2:0;
-  if(x.cx)return ["r","\u26d4 Cancelled",go<2?"Do not ship this parcel.":"It had already gone out. Watch for it to come back."];
+  if(x.cx)return ["r","\u26d4 Cancelled",r&&r.recv||q&&q.recv?"It had gone out and came back.":go<2&&!(!o&&(x.awb||q))?"Do not ship this parcel.":"It had already gone out. Watch for it to come back."];
   if(r){
     if(r.recv)return isBad(r)?["r","Returned: "+(COPT.filter(function(c){return c[0]===r.res;})[0]||["",r.res])[1],q&&q.clr?"Claim: "+q.clr:r.filed?(r.nocl?"Not claiming.":"Claim filed."):"Claim not filed yet."]:["a",r.st===3?"Returned, all done":r.chk?"Return checked":"Return received",r.chk?"":"Not opened and checked yet."];
     return ["a",/returned/i.test(s)?"Amazon says it came back":"Return on the way",/returned/i.test(s)?"It is not ticked as received in the app.":""];
@@ -1632,7 +1642,7 @@ function fdHtml(x,msg){
   }
   var a="",az=/^\d{3}-\d{7}-\d{7}$/.test(x.oid);
   if(o&&(o.st===1||o.st===2)&&!x.cx)a+='<button type="button" class="btn nx" data-s="give">Handed over</button>';
-  if(r&&!r.recv&&r.st<3)a+='<button type="button" class="btn nx" data-s="take">Return received</button>';
+  if(r?!r.recv&&r.st<3:!o&&(q?!q.recv:x.cx&&x.awb))a+='<button type="button" class="btn nx" data-s="take">Return received</button>';
   if(r&&r.st<3)a+='<button type="button" class="btn" data-s="ret">Open in Returns</button>';
   if(o)a+='<button type="button" class="btn" data-s="ord">Open in Orders</button>';
   if(az)a+='<a class="btn" target="_blank" rel="noopener" href="https://sellercentral.amazon.in/orders-v3/order/'+encodeURIComponent(x.oid)+'">Open on Amazon</a>';
@@ -1647,6 +1657,10 @@ function fdShow(id,msg){
 function fdMark(a){
   var x=fdGet(SC.fo);
   if(a==="give"&&x.o&&(x.o.st===1||x.o.st===2)&&!x.cx){SC.undo=scGive(x.o);scBeep("g");fdShow(x.oid,"\u2713 Marked: handed over");}
+  else if(a==="take"&&!x.r){
+    var n={id:uid(),mkt:"Amazon",biz:x.biz,oid:x.oid,track:(x.q&&x.q.track)||x.awb||"",prod:x.prod||"",qty:x.qty||1,reason:x.q&&x.q.reason||(x.cx?"Cancelled after shipping":"Other"),claimBy:"",filed:false,st:0,recv:true,rcAt:today(),inv:x.inv||"",res:"",ev:false,invCx:false,d:today()};
+    S.returns.push(n);scSave("r");SC.undo=function(){S.returns=S.returns.filter(function(y){return y!==n;});scSave("r");};scBeep("g");fdShow(x.oid,"\u2713 Marked: return received");
+  }
   else if(a==="take"&&x.r&&!x.r.recv){SC.undo=scTake(x.r);x.r.rcAt=x.r.rcAt||today();scBeep("g");fdShow(x.oid,"\u2713 Marked: return received");}
   $("scn").scrollTop=0;
 }
