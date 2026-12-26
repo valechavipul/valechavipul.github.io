@@ -89,7 +89,7 @@ details summary{cursor:pointer;font-weight:800;margin:22px 0 8px}
 .vtab{flex:1;border:0;background:transparent;color:var(--mute);padding:9px 6px;border-radius:6px;font:inherit;font-weight:800;cursor:pointer}
 .vtab[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
 .hand{display:flex;align-items:center;gap:8px;font-weight:600;padding:6px 4px}.hand input{width:22px;height:22px}.cxln{background:#222;color:#fff;font-weight:700;font-size:.9rem;padding:5px 10px;border-radius:6px 6px 0 0}
-.susx{display:block;margin:6px 0 2px;background:none;border:1px solid #fff;color:#fff;border-radius:6px;padding:3px 9px;font:inherit;font-size:.8rem;min-height:32px;cursor:pointer}.rkln{background:#f2c14a;color:#2a2000;font-weight:600;font-size:.86rem;padding:5px 10px;border-radius:6px 6px 0 0}.rkt{width:100%;border-collapse:collapse;margin:4px 0 12px;font-size:.92rem}.rkt td{padding:5px 0;border-top:1px solid var(--line);vertical-align:top}.rkt td+td{text-align:right;white-space:nowrap;padding-left:10px;font-weight:600}.susln{background:var(--danger);color:#fff;font-weight:700;font-size:.9rem;padding:5px 10px;border-radius:6px 6px 0 0}.susbox{border:1px solid var(--danger);border-left:8px solid var(--danger);border-radius:8px;margin:0 0 14px;overflow:hidden;background:var(--surface)}.sushd{background:var(--danger);color:#fff;font-weight:700;padding:8px 12px}.susbox .task{border:0;border-top:1px solid var(--line);border-radius:0;margin:0}.tag.bad{color:var(--danger);border-color:var(--danger)}
+.susx{display:block;margin:6px 0 2px;background:none;border:1px solid #fff;color:#fff;border-radius:6px;padding:3px 9px;font:inherit;font-size:.8rem;min-height:32px;cursor:pointer}.rkln{background:#f2c14a;color:#2a2000;font-weight:600;font-size:.86rem;padding:5px 10px;border-radius:6px 6px 0 0}.rksm{padding:7px 12px;font-size:.86rem;line-height:1.35;color:var(--mute);border-bottom:1px solid var(--line)}.rkt{width:100%;border-collapse:collapse;margin:4px 0 12px;font-size:.92rem}.rkt td{padding:5px 0;border-top:1px solid var(--line);vertical-align:top}.rkt td+td{text-align:right;white-space:nowrap;padding-left:10px;font-weight:600}.susln{background:var(--danger);color:#fff;font-weight:700;font-size:.9rem;padding:5px 10px;border-radius:6px 6px 0 0}.susbox{border:1px solid var(--danger);border-left:8px solid var(--danger);border-radius:8px;margin:0 0 14px;overflow:hidden;background:var(--surface)}.sushd{background:var(--danger);color:#fff;font-weight:700;padding:8px 12px}.susbox .task{border:0;border-top:1px solid var(--line);border-radius:0;margin:0}.tag.bad{color:var(--danger);border-color:var(--danger)}
 .tag.st{color:var(--ink);background:var(--bg)}
 .tag.qty{color:var(--ink);background:#fff}
 .tag.qty.multi{background:var(--danger);border-color:var(--danger);color:#fff;font-size:.95rem}
@@ -596,7 +596,7 @@ function oCard(o,n){
   if(S.pick&&o.st===0&&oCtx==="p"&&!ip)tick='<input class="chk" type="checkbox" data-pick="1" aria-label="Select this order"'+(S.pick[o.id]?" checked":"")+'>';
   else if(o.st===1&&oCtx==="o"&&hasDoc(o)&&!cx)tick='<input class="chk" type="checkbox" data-ps="'+o.id+'" aria-label="Select to print"'+(prtSel[o.id]?" checked":"")+'>';
   var im=skuImg(o.sku),q=Number(o.qty)||1,az=o.mkt==="Amazon"&&/^\d{3}-\d{7}-\d{7}$/.test(o.oid||""),eid=encodeURIComponent(o.oid),A="https://sellercentral.amazon.in/";
-  var h='<div class="task oc'+(late?" late":"")+(o.st===3?" done":"")+'" data-oid="'+o.id+'">'+(cx?'<div class="cxln">\u26d4 Cancelled by buyer. Do not ship.</div>':S.sus[o.oid]?'<div class="susln">\u26a0 Suspicious: '+esc(S.sus[o.oid].why||"check this order")+' <button type="button" class="susx" data-a="sus">Remove tag</button></div>':(S.rk[o.oid]&&o.st<2)?'<div class="rkln">Check this order: '+esc(S.rk[o.oid].w)+'</div>':"")+(ip?'<div class="prcln">'+(ip===2?"Being booked now":"Sent for booking, waiting")+'</div>':"");
+  var h='<div class="task oc'+(late?" late":"")+(o.st===3?" done":"")+'" data-oid="'+o.id+'">'+(cx?'<div class="cxln">\u26d4 Cancelled by buyer. Do not ship.</div>':S.sus[o.oid]?'<div class="susln">\u26a0 Suspicious: '+esc(S.sus[o.oid].why||"check this order")+' <button type="button" class="susx" data-a="sus">Remove tag</button></div>':(S.rk[o.oid]&&o.st<2)?rkLine(S.rk[o.oid].w,"rkln"):"")+(ip?'<div class="prcln">'+(ip===2?"Being booked now":"Sent for booking, waiting")+'</div>':"");
   h+=oHead(tick,n,o.oid,q)+'<div class="obx">'+oName(o.oid,nmHtml(o))+(o.sku&&!/[+,]/.test(o.sku)&&!S.nm[o.sku]&&Object.keys(S.nm).length?'<button type="button" class="onb" data-nmo="'+esc(o.sku)+'">Give it a short name</button>':"")+'<div class="opr">'+(im?'<img class="oimg" loading="lazy" alt="" src="'+esc(im)+'">':"")+'<div class="otx"><div class="om">'+(rs(o.price)?"<b>"+rsg(o.price)+"</b>":"")+(q>1?'<span class="r">Pack '+q+' pieces</span>':"")+(pr?chip(o.ship):"")+'</div></div></div>';
   var fld=function(k,lab){return oRow(lab,o[k]?"<b>"+esc(o[k])+"</b>":'<input data-of="'+k+'" aria-label="'+lab+'" placeholder="Not captured yet">');},pf=pfOf(o.oid);
   h+='<dl class="odl">'+oRow("Ship by",'<b>'+nice(o.by)+'</b>'+(lf&&(lf.bad||o.by===td)?'<br><span class="'+(lf.bad?"r":"")+'">'+esc(o.by<td?"Date passed":lf.t)+'</span>':""))+(o.sku&&!nmParts(o.sku)?oRow("SKU",esc(o.sku)):"");
@@ -1442,6 +1442,11 @@ function rtAct(a){
   else hoTell("Parcel "+esc(q.c)+" received",un);
 }
 /* Amazon says the parcel was delivered or is coming back, so it left the shop: no need to tick "handed over" */
+function rkLine(w,c){   // only the product had bad returns: a small line. Area, PIN code or state too: the yellow bar.
+  var m=/^wrong, used or damaged returns: this item (\d+) of (\d+)$/.exec(String(w||"").trim());
+  if(m)return '<div class="rksm">Note the serial number before packing. '+m[1]+' of '+m[2]+' came back wrong or damaged.</div>';
+  return '<div class="'+c+'">Check this order. '+esc(String(w||"").replace(/^wrong, used or damaged returns: /,"Wrong, used or damaged returns before: ").replace(/^./,function(x){return x.toUpperCase();}))+'</div>';
+}
 function hoAuto(){
   var q=S.orders.filter(function(o){return o.st===2&&!S.cxl[o.oid];}),m={},n=0;if(!q.length)return;
   olRows().forEach(function(y){if(/^(delivered|returning to seller|returned to seller)$/i.test(y[7]||""))m[y[0]]=1;});
@@ -1725,7 +1730,7 @@ function fdHtml(x,msg){
   var row=function(l,v){return v?oRow(l,v):"";};
   var h=(msg?'<div class="sr g"><b>'+msg+'</b><button type="button" class="btn" data-s="undo">Undo</button></div>':"")+'<div class="sr '+S_[0]+'"'+(msg?' style="margin-top:10px"':"")+'><b>'+esc(S_[1])+'</b>'+(S_[2]?'<span>'+esc(S_[2])+'</span>':"")+'</div>';
   if(S.sus[x.oid])h+='<div class="fdw susln">\u26a0 Suspicious: '+esc(S.sus[x.oid].why||"check this order")+'</div>';
-  else if(S.rk[x.oid])h+='<div class="fdw rkln">Check this order: '+esc(S.rk[x.oid].w)+'</div>';
+  else if(S.rk[x.oid])h+=rkLine(S.rk[x.oid].w,"fdw rkln");
   h+='<div class="fdc"><div class="fdt">'+(im?'<img class="oimg" alt="" src="'+esc(im)+'" onerror="this.remove()">':"")+'<div class="fdn">'+(nmHtml(x)||"Product not known")+'</div></div><dl class="odl">'+
     oRow("Firm",x.biz==="vb"?"<b>VB</b>":"<b>Janta</b>")+oRow("Quantity",x.qty>1?'<span class="r">'+x.qty+' pieces</span>':"1")+row("Price",rs(x.price)&&"<b>"+rsg(x.price)+"</b>")+
     row("Bill",x.inv&&"<b>"+esc(x.inv)+"</b>")+oRow("Order",esc(x.oid))+row("Tracking",esc(x.awb))+row("Ordered",x.od&&dt(x.od))+(o&&o.st<2?row("Ship by",x.by&&dt(x.by)):"")+(o&&o.st<2?row("Pickup",esc(o.slot||"")):"")+
