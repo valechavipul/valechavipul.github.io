@@ -2043,7 +2043,8 @@ function olApply(){
   var rows=olRows(),m={};rows.forEach(function(r){var bk=/scheduled|handed|deliver|return/i.test(String(r[7]||""))&&!/^to schedule/i.test(String(r[7]||""));if(r[8]||r[9]||bk)m[r[0]]={inv:r[8],awb:r[9],s:String(r[7]||""),bk:bk};});
   var ch=false;
   S.returns.forEach(function(r){var x=m[r.oid];if(x&&x.inv&&!r.inv){r.inv=x.inv;ch=true;}});
-  var co=false;S.orders.forEach(function(o){var x=m[o.oid];if(!x)return;if(x.inv&&!o.inv){o.inv=x.inv;co=true;}if(x.awb&&!o.awb){o.awb=x.awb;co=true;}if(o.st===0&&(x.awb||x.bk)){o.st=/handed/i.test(x.s)?2:/deliver|return/i.test(x.s)?3:1;co=true;}});
+  var co=false;S.orders.forEach(function(o){var x=m[o.oid];if(!x)return;if(x.inv&&!o.inv){o.inv=x.inv;co=true;}if(x.awb&&!o.awb){o.awb=x.awb;co=true;}if(o.st===0&&(x.awb||x.bk)){o.st=/handed/i.test(x.s)?2:/deliver|return/i.test(x.s)?3:1;co=true;}
+    else if(o.st===1&&!S.cxl[o.oid]&&!(o.ud&&Date.now()-o.ud<72e5)&&/^(handed over|delivered|returning to seller|returned to seller)$/i.test(x.s)){if(!o.hdAt)o.hdAt=Date.now();if(/^handed/i.test(x.s))o.st=2;else{o.st=3;o.dlAt=o.hdAt;}co=true;}});   // Amazon says the courier has it (not in the 2 hours after he moved it back himself)
   if(ch)sv("vv-returns",S.returns);if(co)sv("vv-orders",S.orders);
   if(ch||co)render();
 }
