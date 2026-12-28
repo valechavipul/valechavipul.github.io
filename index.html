@@ -482,7 +482,7 @@ function vtSet(v){
   $("amSeg").hidden=AMV.indexOf(v)<0;document.querySelectorAll("#amSeg button").forEach(function(b){b.setAttribute("aria-pressed",b.dataset.am===v?"true":"false");});
   $("vt").textContent=v==="tasks"?(H<12?"Good morning":H<17?"Good afternoon":"Good evening")+", Vipul":{price:"Price list",orders:"Amazon orders",returns:"Amazon returns",stock:"Stock",ask:"Ask",money:"Amazon sales",hisaab:"Hisaab",names:"Product names"}[v];
 }
-function render(){hoAuto();claimFill();renderHome();renderTasks();renderOrders();renderReturns();}
+function render(){hoAuto();claimFill();pkClean();renderHome();renderTasks();renderOrders();renderReturns();}
 function renderTasks(){
   var td=today();
   var list=S.tasks;
@@ -1278,6 +1278,23 @@ function claimFill(){
   if(first){try{localStorage.setItem("vv-rcm","1");}catch(e){}}
   if(c)sv("vv-returns",S.returns);
 }
+/* Pickup day list cleans itself: a received parcel leaves the next day, one that is not received stays until it is marked. */
+function pkClean(){
+  var td=today(),ch=false,day=function(t){return t?fmt(new Date(t)):"";},c4=function(r){return String(r.track||"").slice(-4);};
+  ["janta","vb"].forEach(function(b){
+    var p=S.pks&&S.pks[b];if(!p)return;p.ids=p.ids||[];p.skip=p.skip||[];p.seen=p.seen||{};p.sd=p.sd||{};
+    var cs=(p.codes||"").split(",").map(function(x){return x.trim();}).filter(Boolean),k0=JSON.stringify([p.ids,cs,p.skip,p.sd,p.otp]);
+    var of=function(id){return S.returns.filter(function(r){return r.oid===id&&r.biz===b;})[0];};
+    S.returns.forEach(function(r){if(r.biz===b&&!r.recv&&r.st<3&&r.d>=addD(td,-4)&&p.skip.indexOf(r.oid)>-1&&p.ids.indexOf(r.oid)<0){p.skip=p.skip.filter(function(x){return x!==r.oid;});p.ids.push(r.oid);if(r.track&&cs.indexOf(c4(r))<0)cs.push(c4(r));if(r.track)p.seen[c4(r)]=false;}});
+    p.ids=p.ids.filter(function(id){var r=of(id);if(!r||!(r.st===3||(r.recv&&r.rcAt&&r.rcAt<td)))return true;if(p.skip.indexOf(id)<0)p.skip.push(id);
+      if(r.track&&!p.ids.some(function(x){var o=x!==id&&of(x);return o&&!(o.st===3||o.recv)&&c4(o)===c4(r);}))cs=cs.filter(function(c){return c!==c4(r);});return false;});
+    cs=cs.filter(function(c){if(p.ids.some(function(id){var r=of(id);return r&&c4(r)===c;})||!p.seen[c]){delete p.sd[c];return true;}if(!p.sd[c])p.sd[c]=td;if(p.sd[c]===td)return true;delete p.sd[c];delete p.seen[c];return false;});
+    p.skip=p.skip.slice(-60);
+    if(p.otp&&p.otpTs&&day(p.otpTs)<td){p.otp="";p.otpTs=0;p.otpValid="";p.otpList=[];}
+    if(JSON.stringify([p.ids,cs,p.skip,p.sd,p.otp])!==k0){p.codes=cs.join(", ");p.exp=String(Math.max(p.ids.length,cs.length));ch=true;}
+  });
+  if(ch)savePk();
+}
 var otpUntil=0,otpTm=null;
 function pkCand(c){return S.returns.filter(function(x){return x.biz===S.biz&&(S.pk.ids||[]).indexOf(x.oid)>-1&&String(x.track||"").slice(-4)===c;});}
 function renderPickup(){
@@ -1298,7 +1315,6 @@ function renderPickup(){
   }else h+='<p class="meta">No pickup expected today.</p>';
   var pn=S.returns.filter(function(r){return r.biz===S.biz&&!r.recv&&r.st<3&&(S.pk.ids||[]).indexOf(r.oid)>-1;}).length;
   if(pn>1)h+='<div class="acts"><button type="button" class="btn nx" id="pAll">Mark all '+pn+' received</button></div>';
-  if(S.returns.some(function(r){return r.biz===S.biz&&!r.recv&&r.st<3;}))h+='<div class="acts"><button type="button" class="btn nx" id="pReset">Mark received</button></div>';
   $("pOut").innerHTML=h;
 }
 var INVSEED={"171-9156540-1117952":"IN-905","403-0144885-3573909":"IN-914","405-9983391-1155569":"IN-962","407-2748868-1927562":"IN-997","405-4834918-4156324":"IN-975","406-4894019-9941923":"IN-923","408-4981236-1135528":"IN-105"};
@@ -1905,7 +1921,6 @@ $("pOut").addEventListener("click",function(e){
   if(c){rtPop(c.dataset.pc,c.dataset.pr?S.returns.filter(function(x){return x.id===c.dataset.pr;})[0]:null);return;}
   else if(e.target.id==="pAll"){var ps=S.returns.filter(function(r){return r.biz===S.biz&&!r.recv&&r.st<3&&(S.pk.ids||[]).indexOf(r.oid)>-1;});if(!window.confirm("Mark all "+ps.length+" parcels as received?"))return;ps.forEach(function(r){r.recv=true;pkTap(r,true);});sv("vv-returns",S.returns);savePk();render();return;}
   else if(e.target.id==="otpShow"){otpUntil=Date.now()+30000;clearTimeout(otpTm);otpTm=setTimeout(renderPickup,30100);}
-  else if(e.target.id==="pReset"){var old=S.pk.ids||[],oo=(S.pk.otpList||[]).map(function(x){return x.otp;}).concat(S.pk.skipOtps||[]);S.pks[S.biz]=S.pk=blankPk();S.pk.skip=old.slice();S.pk.skipOtps=oo;S.msg="";pkFill();}
   else return;
   savePk();renderPickup();
 });
