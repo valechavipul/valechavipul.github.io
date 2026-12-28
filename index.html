@@ -2947,10 +2947,10 @@ function fkCard(o){
   var h='<div class="fkc'+(late&&F.tab!=="bill"?" late":"")+'"><h3>'+esc(FKN[o.kind]||o.name)+(o.qty>1?' <span class="bad">'+o.qty+' pieces</span>':"")+'</h3><div class="meta">Order '+esc(o.id)+(o.awb?'<br>Tracking <b>'+esc(o.awb)+'</b>':"")+(o.buyer||o.place?'<br>'+esc([o.buyer,o.place].filter(Boolean).join(", ")):"")+(o.amt?'<br>Bill amount \u20b9'+esc(Number(o.amt).toLocaleString("en-IN")):"")+'</div>';
   if(F.tab==="bill")return h+'<label for="fb'+esc(o.id)+'" style="margin-top:10px;display:block">Petpooja bill number</label><input id="fb'+esc(o.id)+'" data-bill="'+esc(o.id)+'" autocomplete="off"><div class="acts">'+b("bill","Bill made","nx")+b("pdf","Open PDF")+'</div></div>';
   if(!o.ho)h+='<p class="'+(late?"bad":"meta")+'" style="margin:8px 0 0"><b>'+(o.by?"Hand over by "+nice(o.by):"Hand over date not known")+'</b></p>';
-  if(!o.lab)return h+'<p class="meta" style="margin:6px 0 0">On Flipkart: accept, create the label with '+esc(FKBOX[o.kind])+', save the PDF, then add it here.</p><div class="acts">'+b("cx","Cancelled on Flipkart")+'</div></div>';
-  h+='<div class="fks">'+st("Label",1)+st("Ready to ship",o.rts)+st("Packed",o.pk)+st("Handed over",o.ho)+'</div>';
+  if(!o.lab&&!o.ho)return h+'<p class="meta" style="margin:6px 0 0">On Flipkart: accept, create the label with '+esc(FKBOX[o.kind])+', save the PDF, then add it here.</p><div class="acts">'+b("ho","Already sent")+b("cx","Cancelled on Flipkart")+'</div></div>';
+  h+='<div class="fks">'+st("Label",o.lab)+st("Ready to ship",o.rts)+st("Packed",o.pk)+st("Handed over",o.ho)+'</div>';
   if(o.ho)h+='<p class="meta" style="margin:8px 0 0">Handed over '+fkDay(o.ho)+(o.pm?". Flipkart pickup mail confirms it.":". Not yet in a Flipkart pickup mail.")+'</p>';
-  return h+'<div class="acts">'+(!o.rts&&!o.ho?b("rts","Marked ready to ship","nx"):"")+b("lab","Print label")+b("pdf","Open PDF")+(!o.ho?b("ho","Handed over")+b("cx","Cancelled"):"")+'</div></div>';
+  return h+'<div class="acts">'+(!o.rts&&!o.ho?b("rts","Marked ready to ship","nx"):"")+(o.lab?b("lab","Print label"):"")+(o.pdf?b("pdf","Open PDF"):"")+(!o.ho?b("ho","Handed over")+b("cx","Cancelled"):"")+'</div></div>';
 }
 function fkRet(r){
   var h='<div class="fkc'+(r.res!=="OK"&&!r.done?" late":"")+'"><h3>'+esc(FKN[r.kind])+(r.qty>1?" x "+r.qty:"")+'</h3>'+chip(r.res==="OK"?"OK":r.res,r.res==="OK"?"":"bad")+'<div class="meta" style="margin-top:6px">Came to Alwar '+fkDay(r.at)+(r.light?"<br>Light came on: "+esc(r.light):"")+(r.note?"<br>Note: "+esc(r.note):"")+(r.awb?"<br>Tracking "+esc(r.awb):"")+(r.oid?"<br>Order "+esc(r.oid):"")+(r.done?"<br>Closed: "+esc(r.done):"")+'</div>';
