@@ -1517,7 +1517,7 @@ function scPop(k,h,bt,c){
   scPopX();if(SC){SC.hold=c||1;scBeep(k);$("scRes").innerHTML='<div class="sr">Hold the big barcode inside the box.</div>';}
   var d=document.createElement("div");d.id="scP";d.className=k+(SC?"":" bd");d.innerHTML='<div class="spb" role="alertdialog" aria-modal="true" aria-labelledby="scPh" tabindex="-1"><div class="spc">'+h+'</div><div class="spa">'+bt+'</div></div>';
   if(!SC){d.addEventListener("click",function(e){var b=e.target.closest("[data-s]");if(e.target===d||b&&b.dataset.s==="px")scPopX();else if(b)rtAct(b.dataset.s);});d.addEventListener("keydown",function(e){if(e.key==="Escape")scPopX();});document.documentElement.classList.add("scOn");}
-  ($("scn")||document.body).appendChild(d);d.firstChild.focus({preventScroll:true});   // not on OK: a hand scanner ends with Enter
+  ($("scn")||document.body).appendChild(d);d.firstChild.focus({preventScroll:true});bkSync();   // not on OK: a hand scanner ends with Enter
 }
 function scPopX(){var d=$("scP");if(d)d.remove();if(!SC)document.documentElement.classList.remove("scOn");if(SC){if(SC.hold)SC.last[SC.hold]=Date.now();SC.hold=0;SC.kb="";}}   // the parcel is still in view, so it is not read again at once
 function scStopPop(k,t,s,c){scPop(k,'<h2 id="scPh">'+t+'</h2><p>'+s+'</p>','<button type="button" class="btn" data-s="px">Close</button>',c);}
